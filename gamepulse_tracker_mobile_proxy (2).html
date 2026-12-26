@@ -1,0 +1,1967 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>GamePulse Tracker v3 — Piattaforma Gaming</title>
+  <meta name="theme-color" content="#090d16" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Lilita+One&family=Roboto:wght@400;500;700&display=swap" rel="stylesheet" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <style>
+    :root {
+      --bg: #090d16;
+      --surface: #111827;
+      --surface-2: #182235;
+      --surface-3: #1f2d45;
+      --border: rgba(255, 255, 255, 0.08);
+      --text: #eef2ff;
+      --muted: #94a3b8;
+      --accent: #3b82f6;
+      --bs: #f59e0b;
+      --chess: #38bdf8;
+      --gd: #a855f7;
+      --ok: #22c55e;
+      --danger: #ef4444;
+      --font-app: 'Inter', system-ui, -apple-system, sans-serif;
+    }
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      font-family: var(--font-app);
+      background: radial-gradient(circle at top right, rgba(59,130,246,0.08), transparent 35%),
+                  radial-gradient(circle at bottom left, rgba(168,85,247,0.06), transparent 35%),
+                  var(--bg);
+      color: var(--text);
+      display: flex;
+      min-height: 100vh;
+    }
+    .sidebar {
+      width: 260px;
+      background: rgba(17, 24, 39, 0.96);
+      backdrop-filter: blur(12px);
+      border-right: 1px solid var(--border);
+      padding: 18px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      position: sticky;
+      top: 0;
+      height: 100vh;
+      overflow-y: auto;
+      z-index: 20;
+    }
+    .brand {
+      font-weight: 900;
+      font-size: 1.2rem;
+      padding: 4px 10px 14px;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 6px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .brand-tag {
+      font-size: 0.7rem;
+      font-weight: 800;
+      background: linear-gradient(135deg, #2563eb, #a855f7);
+      padding: 2px 7px;
+      border-radius: 999px;
+      color: #fff;
+    }
+    .nav-btn {
+      background: transparent;
+      border: 1px solid transparent;
+      color: var(--muted);
+      padding: 10px 12px;
+      border-radius: 10px;
+      text-align: left;
+      font-weight: 600;
+      cursor: pointer;
+      font-family: inherit;
+      font-size: 0.92rem;
+      transition: all 0.18s ease;
+    }
+    .nav-btn:hover { background: var(--surface-2); color: var(--text); transform: translateX(2px); }
+    .nav-btn.active { background: linear-gradient(90deg, rgba(59,130,246,0.22), rgba(59,130,246,0.08)); color: var(--text); border-color: rgba(59,130,246,0.4); }
+    .sidebar-footer { margin-top: auto; display: flex; flex-direction: column; gap: 7px; padding-top: 12px; border-top: 1px solid var(--border); }
+
+    .main { flex: 1; padding: 22px 24px 40px; max-width: 1320px; width: 100%; margin: 0 auto; }
+    .topbar { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 18px; }
+    .topbar h1 { margin: 0; font-size: 1.55rem; font-weight: 800; letter-spacing: -0.02em; }
+    .actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+
+    .btn {
+      background: var(--surface-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      padding: 8px 13px;
+      border-radius: 10px;
+      font-weight: 600;
+      cursor: pointer;
+      font-size: 0.88rem;
+      font-family: inherit;
+      transition: all 0.15s ease;
+    }
+    .btn:hover { filter: brightness(1.12); transform: translateY(-1px); }
+    .btn:disabled { opacity: 0.55; cursor: not-allowed; transform: none; }
+    .btn.primary { background: linear-gradient(135deg, #2563eb, #3b82f6); border-color: transparent; color: #fff; }
+    .btn.ok { background: rgba(34, 197, 94, 0.16); color: #86efac; border-color: rgba(34, 197, 94, 0.35); }
+    .btn.warn { background: rgba(245, 158, 11, 0.16); color: #fcd34d; border-color: rgba(245, 158, 11, 0.35); }
+    .btn.danger { background: rgba(239, 68, 68, 0.14); color: #fca5a5; border-color: rgba(239, 68, 68, 0.35); }
+    .btn.sm { padding: 5px 9px; font-size: 0.78rem; }
+
+    .hamburger {
+      width: 40px; height: 40px; border-radius: 10px; background: var(--surface-2); border: 1px solid var(--border);
+      display: inline-flex; flex-direction: column; justify-content: center; align-items: center; gap: 5px; cursor: pointer;
+    }
+    .hamburger span { width: 17px; height: 2px; background: var(--text); border-radius: 2px; }
+
+    .section { display: none; animation: fadeIn 0.22s ease; }
+    .section.active { display: block; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+
+    .grid-4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; margin-bottom: 16px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; margin-bottom: 16px; }
+    .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; margin-bottom: 16px; }
+    @media (max-width: 1080px) { .grid-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+    @media (max-width: 920px) {
+      body { flex-direction: column; }
+      .sidebar { width: 100%; height: auto; position: static; flex-direction: row; flex-wrap: wrap; align-items: center; padding: 10px; }
+      .brand { border-bottom: none; padding: 0 8px 0 4px; margin: 0; }
+      .sidebar-footer { flex-direction: row; margin-top: 0; border-top: none; padding-top: 0; }
+      .grid-3, .grid-2, .grid-4 { grid-template-columns: 1fr; }
+    }
+
+    .card {
+      background: rgba(17, 24, 39, 0.92);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 16px;
+      margin-bottom: 14px;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.2);
+    }
+    .card h3 { margin: 0 0 10px; font-size: 1rem; font-weight: 700; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .kpi-val { font-size: 1.7rem; font-weight: 900; margin: 4px 0; letter-spacing: -0.02em; }
+    .muted { color: var(--muted); font-size: 0.86rem; }
+    .growth-tag { font-size: 0.8rem; font-weight: 700; color: #86efac; margin-top: 4px; }
+
+    .badge { display: inline-flex; align-items: center; gap: 4px; padding: 3px 9px; border-radius: 999px; font-size: 0.74rem; font-weight: 700; background: rgba(34, 197, 94, 0.14); color: #86efac; border: 1px solid rgba(34, 197, 94, 0.35); }
+    .badge.bs { background: rgba(245, 158, 11, 0.14); color: #fcd34d; border-color: rgba(245, 158, 11, 0.35); }
+    .badge.chess { background: rgba(56, 189, 248, 0.14); color: #7dd3fc; border-color: rgba(56, 189, 248, 0.35); }
+    .badge.gd { background: rgba(168, 85, 247, 0.14); color: #d8b4fe; border-color: rgba(168, 85, 247, 0.35); }
+    .badge.manual { background: rgba(239, 68, 68, 0.14); color: #fca5a5; border-color: rgba(239, 68, 68, 0.35); }
+    .badge.auto { background: rgba(34, 197, 94, 0.16); color: #86efac; border-color: rgba(34, 197, 94, 0.4); }
+
+    .rarity-comune { background: rgba(148,163,184,0.16); color: #cbd5e1; border-color: rgba(148,163,184,0.4); }
+    .rarity-raro { background: rgba(56,189,248,0.16); color: #7dd3fc; border-color: rgba(56,189,248,0.4); }
+    .rarity-epico { background: rgba(168,85,247,0.16); color: #d8b4fe; border-color: rgba(168,85,247,0.4); }
+    .rarity-leggendario { background: rgba(245,158,11,0.18); color: #fcd34d; border-color: rgba(245,158,11,0.45); }
+    .rarity-mitico { background: rgba(239,68,68,0.18); color: #fda4af; border-color: rgba(239,68,68,0.45); }
+
+    .tip { background: var(--surface-2); border-left: 3px solid var(--bs); padding: 10px 12px; border-radius: 8px; font-size: 0.86rem; margin-top: 8px; line-height: 1.45; }
+    .tip.chess { border-left-color: var(--chess); }
+    .tip.gd { border-left-color: var(--gd); }
+    .tip.good { border-left-color: var(--ok); }
+    .tip.bad { border-left-color: var(--danger); }
+
+    .form-row { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; align-items: center; }
+    input, select, textarea {
+      background: var(--surface-2); color: var(--text); border: 1px solid var(--border);
+      border-radius: 9px; padding: 8px 10px; font-size: 0.88rem; flex: 1; min-width: 115px; font-family: inherit;
+    }
+    input:focus, select:focus, textarea:focus { outline: none; border-color: var(--accent); }
+    textarea { min-height: 76px; resize: vertical; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.86rem; }
+    th, td { text-align: left; padding: 8px 6px; border-bottom: 1px solid var(--border); }
+    th { color: var(--muted); font-weight: 600; font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.03em; }
+
+    .gamer-hero {
+      background: linear-gradient(135deg, rgba(37, 99, 235, 0.24), rgba(168, 85, 247, 0.18) 55%, rgba(245, 158, 11, 0.14));
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: 16px;
+      padding: 16px 20px;
+      margin-bottom: 16px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 14px;
+    }
+    .gamer-score-big { font-size: 2.3rem; font-weight: 900; line-height: 1; }
+    .progress-wrap { width: 100%; height: 10px; background: var(--surface-2); border-radius: 999px; overflow: hidden; margin: 8px 0 4px; border: 1px solid var(--border); }
+    .progress-bar { height: 100%; background: linear-gradient(90deg, #2563eb, #38bdf8, #22c55e); transition: width 0.3s ease; }
+
+    .ach-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 10px; }
+    .ach-item { background: var(--surface-2); border: 1px solid var(--border); border-radius: 12px; padding: 12px; opacity: 0.65; transition: all 0.2s ease; }
+    .ach-item.unlocked { opacity: 1; border-color: rgba(34, 197, 94, 0.45); background: rgba(34, 197, 94, 0.08); }
+    .ach-title { font-weight: 700; font-size: 0.92rem; margin: 4px 0 3px; display: flex; align-items: center; gap: 6px; }
+
+    .board-wrap { display: flex; flex-direction: column; gap: 10px; }
+    .board {
+      width: 100%; max-width: 384px; aspect-ratio: 1 / 1;
+      display: grid; grid-template-columns: repeat(8, 1fr); grid-template-rows: repeat(8, 1fr);
+      border: 2px solid rgba(255,255,255,0.2); border-radius: 8px; overflow: hidden;
+    }
+    .sq { display: flex; align-items: center; justify-content: center; font-size: clamp(1.35rem, 3.6vw, 2.2rem); cursor: pointer; user-select: none; }
+    .sq.light { background: #cbd5e1; color: #0f172a; }
+    .sq.dark { background: #334155; color: #f8fafc; }
+    .sq.selected { outline: 3px solid #38bdf8; outline-offset: -3px; }
+    .sq.last-move { box-shadow: inset 0 0 0 3px rgba(245, 158, 11, 0.85); }
+    .move-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+    .move-chip { background: var(--surface-2); border: 1px solid var(--border); border-radius: 8px; padding: 4px 8px; font-size: 0.8rem; }
+
+    .feed-item { background: var(--surface-2); border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; margin-bottom: 8px; display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
+    .avatar-circle { width: 46px; height: 46px; border-radius: 50%; background: linear-gradient(135deg, #2563eb, #a855f7); display: flex; align-items: center; justify-content: center; font-weight: 900; font-size: 1.2rem; color: #fff; flex-shrink: 0; }
+    .thumb-preview { max-width: 100%; max-height: 180px; border-radius: 10px; border: 1px solid var(--border); margin-top: 8px; display: none; }
+
+    .drawer-backdrop { position: fixed; inset: 0; background: rgba(0,0,0,0.68); display: none; justify-content: flex-end; z-index: 60; }
+    .drawer-backdrop.open { display: flex; }
+    .drawer { width: 100%; max-width: 400px; background: var(--surface); border-left: 1px solid var(--border); padding: 22px; overflow-y: auto; display: flex; flex-direction: column; gap: 14px; }
+    .modal-backdrop { position: fixed; inset: 0; background: rgba(0,0,0,0.68); display: none; align-items: center; justify-content: center; padding: 16px; z-index: 70; }
+    .modal-backdrop.open { display: flex; }
+    .modal { background: var(--surface); border: 1px solid var(--border); border-radius: 16px; padding: 20px; width: 100%; max-width: 540px; max-height: 90vh; overflow-y: auto; }
+    .toggle-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+    canvas.card-preview { width: 100%; max-width: 720px; border-radius: 14px; border: 1px solid var(--border); display: block; }
+    .pill-note { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-weight: 700; }
+    .vs-winner { color: #86efac; font-weight: 800; }
+  
+    .connect-box { background: var(--surface-2); border: 1px solid var(--border); border-radius: 12px; padding: 14px; margin-bottom: 14px; }
+    .connect-status { margin-top: 8px; font-size: 0.86rem; line-height: 1.45; }
+    .connect-status.ok { color: #86efac; }
+    .connect-status.err { color: #fca5a5; }
+    .connect-status.warn { color: #fcd34d; }
+    .preview-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 8px; margin-top: 10px; }
+    .preview-stat { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 9px 10px; }
+    .cand-list { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+
+  </style>
+</head>
+<body>
+  <aside class="sidebar">
+    <div class="brand">
+      <span>GamePulse</span>
+      <span class="brand-tag">v3.0</span>
+    </div>
+    <button class="nav-btn active" data-section="overview">📊 Panoramica</button>
+    <button class="nav-btn" data-section="sync">🔄 Tracker Automatico</button>
+    <button class="nav-btn" data-section="bs">🟡 Brawl Stars</button>
+    <button class="nav-btn" data-section="chess">♟️ Scacchi</button>
+    <button class="nav-btn" data-section="gd">🟣 Geometry Dash</button>
+    <button class="nav-btn" data-section="achievements">🏆 Obiettivi (108)</button>
+    <button class="nav-btn" data-section="stats">📈 Statistiche Avanzate</button>
+    <button class="nav-btn" data-section="leaderboard">🌍 Classifiche</button>
+    <button class="nav-btn" data-section="social">👥 Social & Sfide</button>
+    <button class="nav-btn" data-section="card">🪪 Gamer Card PNG</button>
+    <div class="sidebar-footer">
+      <button class="btn primary sm" onclick="syncAllApis(true)">🔄 Sincronizza API</button>
+      <button class="btn sm" onclick="openAccountModal()">👤 Account / Login</button>
+      <button class="btn danger sm" onclick="clearAllData()">🗑️ Svuota dati</button>
+    </div>
+  </aside>
+
+  <main class="main">
+    <div class="topbar">
+      <div>
+        <h1 id="pageTitle">Panoramica</h1>
+        <div class="muted" id="profileSummary">Nessun account collegato · Dati salvati in locale</div>
+      </div>
+      <div class="actions">
+        <span class="badge auto" id="lastSyncBadge">Ultimo sync: mai</span>
+        <button class="btn primary" onclick="syncAllApis(true)">Sync API</button>
+        <button class="btn" onclick="openAccountModal()">Account</button>
+        <button class="btn ok" onclick="loadSampleData()">Carica demo</button>
+        <button class="hamburger" aria-label="Impostazioni" onclick="openSettingsDrawer()">
+          <span></span><span></span><span></span>
+        </button>
+      </div>
+    </div>
+
+    <div class="gamer-hero">
+      <div style="display:flex; align-items:center; gap:14px;">
+        <div class="avatar-circle" id="heroAvatar">G</div>
+        <div>
+          <div class="muted" id="heroUserLine">@ospite · Livello Globale <strong id="heroLevel">1</strong></div>
+          <div style="display:flex; align-items:baseline; gap:10px; flex-wrap:wrap; margin-top:4px;">
+            <span class="gamer-score-big" id="globalGamerScore">0</span>
+            <span class="muted">/ 1000 Gamer Score</span>
+            <span class="badge chess" id="globalGamerRank">Recluta</span>
+          <span class="badge" id="globalPercentileBadge">Top --% · --</span>
+          </div>
+          <div class="muted" id="gamerScoreBreakdown" style="margin-top:4px;">Progressione: 0 · Risultati: 0 · Costanza: 0 · Obiettivi: 0 · Bilanciamento: 0</div>
+        </div>
+      </div>
+      <div class="actions">
+        <button class="btn" onclick="copyPublicProfileLink()">🔗 Link Profilo</button>
+        <button class="btn primary" onclick="goSection('card')">Scarica PNG</button>
+      </div>
+    </div>
+
+    <!-- 1. PANORAMICA -->
+    <section class="section active" id="sec-overview">
+      <div class="grid-3">
+        <div class="card">
+          <h3><span>Brawl Stars</span><span class="badge manual">Manuale</span></h3>
+          <div class="kpi-val" id="ovBsTrophies">0</div>
+          <div class="muted">Trofei attuali · Ranked peak: <strong id="ovBsRanked">0</strong></div>
+          <div class="growth-tag" id="ovBsGrowth">Crescita: --</div>
+          <div class="tip" id="ovBsBest">Inserisci i tuoi trofei o carica la demo per l'analisi.</div>
+        </div>
+        <div class="card">
+          <h3><span>Scacchi (Chess.com / Lichess)</span><span class="badge auto">API Reali</span></h3>
+          <div class="kpi-val" id="ovChessElo">0</div>
+          <div class="muted">Migliore Elo verificato · Win rate: <strong id="ovChessWr">--%</strong></div>
+          <div class="growth-tag" id="ovChessGrowth">Crescita: --</div>
+          <div class="tip chess" id="ovChessBest">Collega Chess.com o Lichess nel Tracker Automatico.</div>
+        </div>
+        <div class="card">
+          <h3><span>Geometry Dash</span><span class="badge manual">Manuale</span></h3>
+          <div class="kpi-val" id="ovGdStars">0</div>
+          <div class="muted">Stelle · Demoni completati: <strong id="ovGdDemons">0</strong></div>
+          <div class="growth-tag" id="ovGdGrowth">Crescita: --</div>
+          <div class="tip gd" id="ovGdBest">Aggiorna stelle e demoni per sbloccare gli obiettivi.</div>
+        </div>
+      </div>
+      <div class="grid-3">
+        <div class="card"><h3>Crescita Trofei BS</h3><canvas id="ovChartBs" height="170"></canvas></div>
+        <div class="card"><h3>Andamento Elo Scacchi</h3><canvas id="ovChartChess" height="170"></canvas></div>
+        <div class="card"><h3>Crescita Stelle GD</h3><canvas id="ovChartGd" height="170"></canvas></div>
+      </div>
+    </section>
+
+    <!-- 2. TRACKER AUTOMATICO -->
+    <section class="section" id="sec-sync">
+      <div class="card">
+        <h3><span>Stato API & Integrazioni Automatiche</span><button class="btn primary sm" onclick="syncAllApis(true)">Avvia Sync Ora</button></h3>
+        <div class="muted" style="margin-bottom:12px;">
+          Nessun dato automatico viene simulato: le API pubbliche compatibili con browser (<strong>Chess.com</strong> e <strong>Lichess</strong>) vengono interrogate direttamente; le altre richiedono inserimento manuale.
+        </div>
+        <div class="grid-2">
+          <div class="card" style="margin:0; background:var(--surface-2);">
+            <h3><span>♟️ Chess.com Public API</span><span class="badge auto">Automatico</span></h3>
+            <div class="form-row">
+              <input type="text" id="syncChessComUser" placeholder="Username Chess.com (es. magnuscarlsen)" />
+              <button class="btn ok sm" onclick="syncChessCom()">Sincronizza</button>
+            </div>
+            <div class="muted" id="statusChessCom">Stato: in attesa</div>
+          </div>
+          <div class="card" style="margin:0; background:var(--surface-2);">
+            <h3><span>♞ Lichess Public API</span><span class="badge auto">Automatico</span></h3>
+            <div class="form-row">
+              <input type="text" id="syncLichessUser" placeholder="Username Lichess (es. DrNykterstein)" />
+              <button class="btn ok sm" onclick="syncLichess()">Sincronizza</button>
+            </div>
+            <div class="muted" id="statusLichess">Stato: in attesa</div>
+          </div>
+          <div class="card" style="margin:0; background:var(--surface-2);">
+            <h3><span>🟡 Brawl Stars Official API</span><span class="badge auto" id="syncBsBadge">Backend Proxy</span></h3>
+            <div class="muted">Collegamento tramite proxy backend con chiave API Supercell e IP autorizzato.</div>
+            <div class="form-row" style="margin-top:8px;">
+              <input type="text" id="syncBsTag" placeholder="Tag Brawl Stars (es. #LOBEX12)" />
+              <button class="btn primary sm" onclick="syncBsFromTab()">COLLEGA / SYNC</button>
+              <button class="btn danger sm" onclick="disconnectBrawlStars()">Scollega</button>
+            </div>
+            <div class="muted" id="statusBsSync">Stato: in attesa</div>
+          </div>
+          <div class="card" style="margin:0; background:var(--surface-2);">
+            <h3><span>🟣 Geometry Dash</span><span class="badge auto" id="syncGdBadge">Verifica Server</span></h3>
+            <div class="muted">Ricerca reale con verifica corrispondenza username, gestione ambiguità e statistiche complete.</div>
+            <div class="form-row" style="margin-top:8px;">
+              <input type="text" id="syncGdUser" placeholder="Username Geometry Dash" />
+              <button class="btn primary sm" onclick="syncGdFromTab()">COLLEGA / SYNC</button>
+              <button class="btn danger sm" onclick="disconnectGeometryDash()">Scollega</button>
+            </div>
+            <div class="muted" id="statusGdSync">Stato: in attesa</div>
+          </div>
+        </div>
+        <div class="toggle-row" style="margin-top:12px;">
+          <label class="muted"><input type="checkbox" id="autoSyncToggle" onchange="toggleAutoSync()" style="flex:none; min-width:auto;" /> Sincronizzazione automatica ogni 30 minuti (solo Chess.com e Lichess)</label>
+          <span class="muted" id="syncLogSummary">Nessun errore</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. BRAWL STARS -->
+    <section class="section" id="sec-bs">
+      <div class="connect-box" id="bsConnectBox">
+        <div class="toggle-row" style="margin-bottom:8px;">
+          <div>
+            <strong>Collegamento Reale Brawl Stars (API Ufficiale Supercell via Backend)</strong>
+            <div class="muted" id="bsLastSyncLabel">Non collegato · Ultimo aggiornamento: mai</div>
+          </div>
+          <span class="badge manual" id="bsLinkBadge">Disconnesso</span>
+        </div>
+        <div class="form-row">
+          <input type="text" id="bsBackendUrl" placeholder="Backend URL (es. http://localhost:8787)" />
+          <input type="text" id="bsTagInput" placeholder="Player Tag (con o senza #)" />
+          <button type="button" class="btn primary sm" id="bsConnectBtn" onclick="connectBrawlStars(false)">COLLEGA PROFILO</button>
+          <button type="button" class="btn ok sm" id="bsSyncBtn" onclick="connectBrawlStars(true)" disabled>SINCRONIZZA</button>
+          <button type="button" class="btn danger sm" id="bsDisconnectBtn" onclick="disconnectBrawlStars()" style="display:none;">Scollega</button>
+        </div>
+        <div class="connect-status" id="bsConnectStatus">Inserisci il Player Tag e la URL del backend sicuro con BRAWL_STARS_API_KEY.</div>
+                <div class="form-row" style="margin-top:8px;">
+          <span class="muted">Chiave GamePulse BS:</span>
+          <strong class="pill-note" id="bsTrackKeyDisplay">Nessuna chiave generata</strong>
+          <input type="text" id="bsTrackKeyInput" placeholder="Incolla chiave GP-BS-... per riapplicare" />
+          <button type="button" class="btn sm" onclick="applyTrackingKeyInput('bs')">Usa Chiave</button>
+          <button type="button" class="btn sm" onclick="regenerateTrackingKey('bs')">Nuova Chiave</button>
+        </div>
+        <div class="connect-status" id="bsKeyStatus"></div>
+        <div class="preview-grid" id="bsProfilePreview" style="display:none;"></div>
+      </div>
+      <div class="grid-3">
+        <div class="card"><div class="muted">Trofei attuali</div><div class="kpi-val" id="bsTrophiesKpi">0</div><div class="growth-tag" id="bsGrowthKpi">Crescita: --</div></div>
+        <div class="card"><div class="muted">Ranked (picco)</div><div class="kpi-val" id="bsRankedKpi">0</div><div class="muted">Win rate: <strong id="bsWinRate">0%</strong></div></div>
+        <div class="card"><div class="muted">Media trofei / Brawler</div><div class="kpi-val" id="bsAvgKpi">0</div><div class="muted">Brawler salvati: <strong id="bsBrawlerCount">0</strong></div></div>
+      </div>
+      <div class="grid-2">
+        <div class="card">
+          <h3>Registra rilevamento manuale</h3>
+          <form class="form-row" onsubmit="addBsSnapshot(event)">
+            <input type="date" id="bsDate" required />
+            <input type="number" id="bsTrophiesInput" placeholder="Trofei" min="0" required />
+            <input type="number" id="bsRankedInput" placeholder="Punti Ranked" min="0" required />
+            <button class="btn primary" type="submit">Salva</button>
+          </form>
+          <canvas id="bsChart" height="190"></canvas>
+        </div>
+        <div class="card">
+          <h3>Partite Brawl Stars</h3>
+          <form class="form-row" onsubmit="addBsMatch(event)">
+            <input type="text" id="bsMatchBrawler" placeholder="Brawler" required />
+            <input type="text" id="bsMatchMode" placeholder="Modalità" required />
+            <select id="bsMatchResult"><option value="Vittoria">Vittoria</option><option value="Sconfitta">Sconfitta</option></select>
+            <input type="text" id="bsMatchNotes" placeholder="Note" required />
+            <button class="btn primary" type="submit">Aggiungi</button>
+          </form>
+          <table><thead><tr><th>Brawler</th><th>Esito</th><th>Note</th><th></th></tr></thead><tbody id="bsMatchesBody"></tbody></table>
+        </div>
+      </div>
+      <div class="card">
+        <h3>Roster Brawler & Coppe</h3>
+        <form class="form-row" onsubmit="addBrawler(event)">
+          <input type="text" id="brawlerName" placeholder="Nome Brawler" required />
+          <input type="number" id="brawlerTrophies" placeholder="Coppe" min="0" required />
+          <button class="btn primary" type="submit">Aggiungi</button>
+        </form>
+        <table><thead><tr><th>Brawler</th><th>Coppe</th><th></th></tr></thead><tbody id="brawlerBody"></tbody></table>
+      </div>
+    </section>
+
+    <!-- 4. SCACCHI -->
+    <section class="section" id="sec-chess">
+      <div class="grid-4">
+        <div class="card"><div class="muted">Elo Rapid</div><div class="kpi-val" id="chessRapidKpi">0</div><span class="badge chess">Chess.com / Lichess</span></div>
+        <div class="card"><div class="muted">Elo Blitz</div><div class="kpi-val" id="chessBlitzKpi">0</div><span class="badge chess">Blitz</span></div>
+        <div class="card"><div class="muted">Elo Bullet</div><div class="kpi-val" id="chessBulletKpi">0</div><span class="badge chess">Bullet</span></div>
+        <div class="card"><div class="muted">Partite / Win Rate</div><div class="kpi-val" id="chessWrKpi">--%</div><div class="muted" id="chessGamesCount">0 partite</div></div>
+      </div>
+      <div class="grid-2">
+        <div class="card">
+          <h3>Registra Elo manuale</h3>
+          <form class="form-row" onsubmit="addChessSnapshot(event)">
+            <input type="date" id="chessDate" required />
+            <input type="number" id="chessEloInput" placeholder="Elo" min="100" required />
+            <button class="btn primary" type="submit">Salva</button>
+          </form>
+          <canvas id="chessChart" height="190"></canvas>
+        </div>
+        <div class="card">
+          <h3>Scacchiera interattiva & Valutazione mosse</h3>
+          <div class="board-wrap">
+            <div class="board" id="chessBoard"></div>
+            <div class="actions">
+              <button class="btn sm" onclick="undoBoardMove()">Annulla</button>
+              <button class="btn sm" onclick="resetBoard()">Reset</button>
+              <span class="badge auto" id="autoGameEvalBadge">Eval: 0.0</span>
+            </div>
+            <div class="muted" id="boardTurnInfo">Turno: Bianco</div>
+            <div class="move-chips" id="boardMovesList"></div>
+          </div>
+        </div>
+      </div>
+      <div class="card">
+        <h3>Analizzatore Partite (PGN + Immagine + Condivisione)</h3>
+        <form onsubmit="analyzeChessGame(event)">
+          <div class="form-row">
+            <input type="text" id="chessTitle" placeholder="Es. Italiana vs Caro-Kann" required />
+            <input type="file" id="chessImageInput" accept="image/*" onchange="handleChessImage(event)" />
+          </div>
+          <textarea id="chessPgn" placeholder="Incolla PGN o usa le mosse della scacchiera"></textarea>
+          <img id="chessImagePreview" class="thumb-preview" alt="Anteprima" />
+          <div class="actions" style="margin-top:8px;">
+            <button class="btn primary" type="submit">Analizza e salva</button>
+            <button type="button" class="btn" onclick="exportChessFile()">Scarica JSON</button>
+          </div>
+        </form>
+        <table style="margin-top:12px;"><thead><tr><th>Data</th><th>Partita</th><th>Eval</th><th>Mosse</th></tr></thead><tbody id="chessHistoryBody"></tbody></table>
+      </div>
+    </section>
+
+    <!-- 5. GEOMETRY DASH -->
+    <section class="section" id="sec-gd">
+      <div class="connect-box" id="gdConnectBox">
+        <div class="toggle-row" style="margin-bottom:8px;">
+          <div>
+            <strong>Collegamento Reale Geometry Dash (Verifica Username via Backend)</strong>
+            <div class="muted" id="gdLastSyncLabel">Non collegato · Ultimo aggiornamento: mai</div>
+          </div>
+          <span class="badge manual" id="gdLinkBadge">Disconnesso</span>
+        </div>
+        <div class="form-row">
+          <input type="text" id="gdBackendUrl" placeholder="Backend URL (es. http://localhost:8787)" />
+          <input type="text" id="gdUsernameInput" placeholder="Username Geometry Dash" />
+          <button type="button" class="btn primary sm" id="gdConnectBtn" onclick="connectGeometryDash(false, null)">COLLEGA PROFILO</button>
+          <button type="button" class="btn ok sm" id="gdSyncBtn" onclick="connectGeometryDash(true, null)" disabled>SINCRONIZZA</button>
+          <button type="button" class="btn danger sm" id="gdDisconnectBtn" onclick="disconnectGeometryDash()" style="display:none;">Scollega</button>
+        </div>
+        <div class="connect-status" id="gdConnectStatus">Inserisci l'username Geometry Dash per verificare e collegare il profilo.</div>
+        <div class="cand-list" id="gdCandidatesBox"></div>
+                <div class="form-row" style="margin-top:8px;">
+          <span class="muted">Chiave GamePulse GD:</span>
+          <strong class="pill-note" id="gdTrackKeyDisplay">Nessuna chiave generata</strong>
+          <input type="text" id="gdTrackKeyInput" placeholder="Incolla chiave GP-GD-... per riapplicare" />
+          <button type="button" class="btn sm" onclick="applyTrackingKeyInput('gd')">Usa Chiave</button>
+          <button type="button" class="btn sm" onclick="regenerateTrackingKey('gd')">Nuova Chiave</button>
+        </div>
+        <div class="connect-status" id="gdKeyStatus"></div>
+        <div class="preview-grid" id="gdProfilePreview" style="display:none;"></div>
+      </div>
+      <div class="grid-3">
+        <div class="card"><div class="muted">Stelle</div><div class="kpi-val" id="gdStarsKpi">0</div><div class="growth-tag" id="gdGrowthKpi">Crescita: --</div></div>
+        <div class="card"><div class="muted">Demoni</div><div class="kpi-val" id="gdDemonsKpi">0</div><div class="muted">Livelli registrati: <strong id="gdLevelsCount">0</strong></div></div>
+        <div class="card"><div class="muted">Prossimo Target</div><div class="kpi-val" id="gdNextTargetKpi">1.000 ★</div></div>
+      </div>
+      <div class="grid-2">
+        <div class="card">
+          <h3>Aggiorna stelle e demoni</h3>
+          <form class="form-row" onsubmit="addGdSnapshot(event)">
+            <input type="date" id="gdDate" required />
+            <input type="number" id="gdStarsInput" placeholder="Stelle" min="0" required />
+            <input type="number" id="gdDemonsInput" placeholder="Demoni" min="0" required />
+            <button class="btn primary" type="submit">Salva</button>
+          </form>
+          <canvas id="gdChart" height="190"></canvas>
+        </div>
+        <div class="card">
+          <h3>Livelli completati</h3>
+          <form class="form-row" onsubmit="addGdLevel(event)">
+            <input type="text" id="gdLevelName" placeholder="Nome livello" required />
+            <input type="number" id="gdLevelStars" placeholder="Stelle" min="0" required />
+            <select id="gdLevelDiff"><option>Easy</option><option>Normal</option><option>Hard</option><option>Insane</option><option>Demon</option></select>
+            <button class="btn primary" type="submit">Aggiungi</button>
+          </form>
+          <table><thead><tr><th>Livello</th><th>Difficoltà</th><th>Stelle</th><th></th></tr></thead><tbody id="gdLevelsBody"></tbody></table>
+        </div>
+      </div>
+    </section>
+
+    <!-- 6. 108 OBIETTIVI -->
+    <section class="section" id="sec-achievements">
+      <div class="card">
+        <h3><span>Sistema Achievements (108 Obiettivi)</span><span class="badge ok" id="achCounterBadge">0 / 108 Sbloccati</span></h3>
+        <div class="form-row">
+          <select id="achFilterCat" onchange="renderAchievements()">
+            <option value="ALL">Tutte le categorie</option>
+            <option value="Brawl Stars">Brawl Stars</option>
+            <option value="Scacchi">Scacchi</option>
+            <option value="Geometry Dash">Geometry Dash</option>
+            <option value="Globale">Globale & Costanza</option>
+          </select>
+          <select id="achFilterRarity" onchange="renderAchievements()">
+            <option value="ALL">Tutte le rarità</option>
+            <option value="Comune">Comune</option>
+            <option value="Raro">Raro</option>
+            <option value="Epico">Epico</option>
+            <option value="Leggendario">Leggendario</option>
+            <option value="Mitico">Mitico</option>
+          </select>
+          <select id="achFilterState" onchange="renderAchievements()">
+            <option value="ALL">Tutti</option>
+            <option value="UNLOCKED">Solo sbloccati</option>
+            <option value="LOCKED">Da sbloccare</option>
+          </select>
+        </div>
+        <div class="progress-wrap"><div class="progress-bar" id="achProgressBar" style="width:0%"></div></div>
+      </div>
+      <div class="ach-grid" id="achievementsGrid"></div>
+    </section>
+
+    <!-- 7. STATISTICHE AVANZATE -->
+    <section class="section" id="sec-stats">
+      <div class="grid-3">
+        <div class="card"><h3>Brawl Stars — Avanzate</h3><div id="advStatsBs" class="muted">Dati insufficienti</div></div>
+        <div class="card"><h3>Scacchi — Avanzate</h3><div id="advStatsChess" class="muted">Dati insufficienti</div></div>
+        <div class="card"><h3>Geometry Dash — Avanzate</h3><div id="advStatsGd" class="muted">Dati insufficienti</div></div>
+      </div>
+      <div class="card">
+        <h3>Fasce Percentile GamePulse (Riferimento Iniziale)</h3>
+        <table>
+          <thead><tr><th>Fascia Top %</th><th>Grado / Valutazione</th></tr></thead>
+          <tbody>
+            <tr><td>Top 100% – 80%</td><td>Novizio / molto sotto la media</td></tr>
+            <tr><td>Top 80% – 60%</td><td>Principiante / sotto la media</td></tr>
+            <tr><td>Top 60% – 50%</td><td>Appena sotto la media</td></tr>
+            <tr><td>Top 50%</td><td>Nella media</td></tr>
+            <tr><td>Top 50% – 30%</td><td>Sopra la media / forte</td></tr>
+            <tr><td>Top 30% – 15%</td><td>Molto sopra la media / ottimo</td></tr>
+            <tr><td>Top 15% – 5%</td><td>Eccellente</td></tr>
+            <tr><td>Top 5% – 0.01%</td><td>Straordinario</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="card">
+        <h3>Confronto Periodi & Cronologia Completa</h3>
+        <div class="muted" style="margin-bottom:8px;">Vengono mostrati solo i rilevamenti realmente salvati. Nessun dato storico viene inventato.</div>
+        <table><thead><tr><th>Data</th><th>Gioco</th><th>Valore</th><th>Dettaglio</th></tr></thead><tbody id="timelineBody"></tbody></table>
+      </div>
+    </section>
+
+    <!-- 8. CLASSIFICHE -->
+    <section class="section" id="sec-leaderboard">
+      <div class="card">
+        <h3><span>Classifiche Verificate</span><span class="badge auto">Solo dati reali locali</span></h3>
+        <div class="muted" style="margin-bottom:10px;">Questa classifica include il tuo profilo e gli utenti/amici salvati localmente o importati. Non vengono inventate posizioni mondiali.</div>
+        <div class="form-row">
+          <select id="lbGame" onchange="renderLeaderboard()">
+            <option value="global">Punteggio GamePulse</option>
+            <option value="bs">Brawl Stars (Trofei)</option>
+            <option value="chess">Scacchi (Elo)</option>
+            <option value="gd">Geometry Dash (Stelle)</option>
+          </select>
+          <select id="lbScope" onchange="renderLeaderboard()">
+            <option value="all">Tutti</option>
+            <option value="friends">Solo Amici</option>
+          </select>
+          <input type="text" id="lbCountry" placeholder="Filtra paese (es. IT)" oninput="renderLeaderboard()" />
+        </div>
+        <table><thead><tr><th>#</th><th>Giocatore</th><th>Paese</th><th>Valore</th><th>Stato</th></tr></thead><tbody id="leaderboardBody"></tbody></table>
+      </div>
+    </section>
+
+    <!-- 9. SOCIAL & SFIDE -->
+    <section class="section" id="sec-social">
+      <div class="grid-2">
+        <div class="card">
+          <h3>Aggiungi Amico / Sfida</h3>
+          <form class="form-row" onsubmit="addFriend(event)">
+            <input type="text" id="frName" placeholder="Username amico" required />
+            <input type="text" id="frCountry" placeholder="Paese (IT)" value="IT" />
+            <input type="number" id="frBs" placeholder="Trofei BS" min="0" required />
+            <input type="number" id="frChess" placeholder="Elo Scacchi" min="0" required />
+            <input type="number" id="frGd" placeholder="Stelle GD" min="0" required />
+            <button class="btn primary" type="submit">Aggiungi</button>
+          </form>
+          <table><thead><tr><th>Utente</th><th>Score</th><th>Azione</th></tr></thead><tbody id="friendsBody"></tbody></table>
+        </div>
+        <div class="card">
+          <h3>Confronto Testa a Testa (VS)</h3>
+          <div id="vsContainer" class="muted">Seleziona un amico per confrontare le statistiche.</div>
+        </div>
+      </div>
+      <div class="card">
+        <h3>Feed dei Risultati</h3>
+        <div id="socialFeed"></div>
+      </div>
+    </section>
+
+    <!-- 10. GAMER CARD PNG -->
+    <section class="section" id="sec-card">
+      <div class="card">
+        <h3><span>Generatore Gamer Card PNG</span><button class="btn primary" onclick="downloadGamerCardPng()">⬇️ Scarica PNG</button></h3>
+        <div class="muted" style="margin-bottom:12px;">Genera una scheda grafica in alta risoluzione (1200×630) pronta da condividere su Discord, YouTube, TikTok o Telegram.</div>
+        <canvas id="gamerCardCanvas" class="card-preview" width="1200" height="630"></canvas>
+      </div>
+    </section>
+  </main>
+
+  <!-- MODAL ACCOUNT -->
+  <div class="modal-backdrop" id="accountModal" onclick="if(event.target===this)closeAccountModal()">
+    <div class="modal">
+      <h3>Account & Profilo Pubblico</h3>
+      <form onsubmit="saveAccountProfile(event)">
+        <div class="form-row">
+          <input type="text" id="accUsername" placeholder="Username univoco (es. lobex12)" required />
+          <input type="text" id="accCountry" placeholder="Paese (es. IT)" value="IT" />
+        </div>
+        <div class="form-row">
+          <input type="password" id="accPass" placeholder="Password (hash locale SHA-256)" />
+        </div>
+        <div class="form-row">
+          <input type="text" id="accBsTag" placeholder="Tag Brawl Stars (#...)" />
+          <input type="text" id="accChessCom" placeholder="Username Chess.com" />
+          <input type="text" id="accLichess" placeholder="Username Lichess" />
+          <input type="text" id="accGdUser" placeholder="Username Geometry Dash" />
+        </div>
+        <div class="actions" style="justify-content:flex-end;">
+          <button type="button" class="btn" onclick="closeAccountModal()">Chiudi</button>
+          <button type="submit" class="btn primary">Salva Account</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- DRAWER IMPOSTAZIONI -->
+  <div class="drawer-backdrop" id="settingsDrawer" onclick="if(event.target===this)closeSettingsDrawer()">
+    <div class="drawer">
+      <div class="toggle-row"><h3 style="margin:0;">Impostazioni & Backup</h3><button class="btn sm" onclick="closeSettingsDrawer()">Chiudi</button></div>
+      <div>
+        <div class="muted" style="margin-bottom:6px;">Font dell'app</div>
+        <select id="fontSelect" onchange="changeFont(this.value)">
+          <option value="Inter">Inter (Predefinito)</option>
+          <option value="Lilita One">Lilita One</option>
+          <option value="Roboto">Roboto</option>
+        </select>
+      </div>
+      <div class="card" style="margin:0;">
+        <h3>Backup Sicuro JSON</h3>
+        <div class="actions">
+          <button class="btn ok sm" onclick="exportBackupJson()">Esporta JSON</button>
+          <label class="btn sm" style="cursor:pointer;">Importa JSON<input type="file" accept=".json,application/json" style="display:none;" onchange="importBackupJson(event)" /></label>
+        </div>
+        <div class="muted" id="backupStatus" style="margin-top:6px;">Auto-backup locale attivo</div>
+      </div>
+      <div class="card" style="margin:0;">
+        <h3>Spiegazione Gamer Score</h3>
+        <div class="muted" style="line-height:1.5;">
+          Punteggio da 0 a 1000 calcolato su: <strong>Progressione</strong> (25%), <strong>Risultati</strong> (25%), <strong>Costanza</strong> (20%), <strong>Obiettivi sbloccati</strong> (15%) e <strong>Bilanciamento multi-gioco</strong> (15%). Nessun singolo gioco può superare il 40% del punteggio.
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const STORAGE_KEY = "gamepulse_v3_state";
+    const BACKUP_KEY = "gamepulse_v3_autobackup";
+    const charts = {};
+    let autoSyncTimer = null;
+    let selectedFriendIdx = 0;
+
+    // 108 ACHIEVEMENTS REALI
+    function buildAchievementsCatalog() {
+      const list = [];
+      const add = (id, icon, title, desc, cat, rarity, check) => list.push({ id, icon, title, desc, cat, rarity, check });
+
+      // Brawl Stars (30)
+      const bsTiers = [100, 500, 1000, 2500, 5000, 10000, 15000, 20000, 25000, 30000, 40000, 50000, 60000, 70000, 80000, 90000, 100000, 120000];
+      bsTiers.forEach((v, i) => {
+        const r = v >= 90000 ? "Mitico" : v >= 60000 ? "Leggendario" : v >= 30000 ? "Epico" : v >= 10000 ? "Raro" : "Comune";
+        add(`bs_t_${v}`, "🏆", `${v.toLocaleString("it-IT")} Trofei BS`, `Raggiungi ${v.toLocaleString("it-IT")} trofei su Brawl Stars.`, "Brawl Stars", r, m => m.bs >= v);
+      });
+      [1, 5, 10, 20, 40, 60, 80].forEach(c => {
+        const r = c >= 60 ? "Leggendario" : c >= 20 ? "Epico" : c >= 10 ? "Raro" : "Comune";
+        add(`bs_b_${c}`, "Braw".slice(0,0)+"⭐", `${c} Brawler Salvati`, `Registra almeno ${c} brawler nel tuo roster.`, "Brawl Stars", r, m => m.bsBrawlers >= c);
+      });
+      [1500, 3000, 4500, 6000, 7500].forEach(rk => {
+        const r = rk >= 7500 ? "Mitico" : rk >= 6000 ? "Leggendario" : rk >= 4500 ? "Epico" : "Raro";
+        add(`bs_rk_${rk}`, "⚔️", `Ranked ${rk}`, `Raggiungi ${rk} punti Ranked.`, "Brawl Stars", r, m => m.bsRanked >= rk);
+      });
+
+      // Scacchi (28)
+      [400, 500, 600, 700, 800, 900, 1000, 1100, 1200, 1300, 1400, 1500, 1600, 1800, 2000, 2200].forEach(elo => {
+        const r = elo >= 2000 ? "Mitico" : elo >= 1600 ? "Leggendario" : elo >= 1200 ? "Epico" : elo >= 800 ? "Raro" : "Comune";
+        add(`ch_e_${elo}`, "♟️", `${elo} Elo Scacchi`, `Raggiungi ${elo} Elo (Chess.com / Lichess / manuale).`, "Scacchi", r, m => m.chess >= elo);
+      });
+      [1, 5, 10, 25, 50, 100].forEach(n => {
+        const r = n >= 50 ? "Leggendario" : n >= 10 ? "Epico" : n >= 5 ? "Raro" : "Comune";
+        add(`ch_a_${n}`, "🧠", `${n} Analisi Partite`, `Analizza ${n} partite nella scacchiera.`, "Scacchi", r, m => m.chessAnalyses >= n);
+      });
+      [1, 10, 50, 100, 250, 500].forEach(g => {
+        const r = g >= 250 ? "Leggendario" : g >= 50 ? "Epico" : g >= 10 ? "Raro" : "Comune";
+        add(`ch_g_${g}`, "🎯", `${g} Partite Scacchi`, `Gioca o sincronizza ${g} partite di scacchi.`, "Scacchi", r, m => m.chessGames >= g);
+      });
+
+      // Geometry Dash (28)
+      [10, 50, 100, 250, 500, 750, 1000, 1500, 2000, 2500, 3000, 4000, 5000, 7500, 10000].forEach(s => {
+        const r = s >= 5000 ? "Mitico" : s >= 2500 ? "Leggendario" : s >= 1000 ? "Epico" : s >= 250 ? "Raro" : "Comune";
+        add(`gd_s_${s}`, "🌟", `${s.toLocaleString("it-IT")} Stelle GD`, `Raggiungi ${s.toLocaleString("it-IT")} stelle su Geometry Dash.`, "Geometry Dash", r, m => m.gd >= s);
+      });
+      [1, 3, 5, 10, 15, 25, 40, 50, 75, 100].forEach(d => {
+        const r = d >= 75 ? "Mitico" : d >= 40 ? "Leggendario" : d >= 15 ? "Epico" : d >= 5 ? "Raro" : "Comune";
+        add(`gd_d_${d}`, "😈", `${d} Demoni Completati`, `Completa ${d} livelli Demon.`, "Geometry Dash", r, m => m.gdDemons >= d);
+      });
+      [1, 5, 15].forEach(l => add(`gd_l_${l}`, "🎮", `${l} Livelli Registrati`, `Salva ${l} livelli completati in lista.`, "Geometry Dash", l >= 15 ? "Raro" : "Comune", m => m.gdLevels >= l));
+
+      // Globale & Costanza (22)
+      [1, 3, 5, 7, 14, 21, 30, 60, 100].forEach(days => {
+        const r = days >= 60 ? "Mitico" : days >= 30 ? "Leggendario" : days >= 14 ? "Epico" : days >= 5 ? "Raro" : "Comune";
+        add(`gl_d_${days}`, "🔥", `${days} Giorni di Attività`, `Registra aggiornamenti in ${days} date distinte.`, "Globale", r, m => m.activeDays >= days);
+      });
+      [100, 200, 300, 400, 500, 600, 700, 800, 900].forEach(sc => {
+        const r = sc >= 800 ? "Mitico" : sc >= 600 ? "Leggendario" : sc >= 400 ? "Epico" : "Raro";
+        add(`gl_sc_${sc}`, "💎", `Gamer Score ${sc}`, `Raggiungi ${sc}/1000 di Gamer Score.`, "Globale", r, m => m.score >= sc);
+      });
+      add("gl_f_1", "👥", "Primo Amico", "Aggiungi almeno 1 amico nel sistema Social.", "Globale", "Comune", m => m.friends >= 1);
+      add("gl_f_5", "🤝", "Crew di Giocatori", "Aggiungi almeno 5 amici.", "Globale", "Raro", m => m.friends >= 5);
+      add("gl_sync", "🔄", "API Verificata", "Effettua almeno una sincronizzazione API reale.", "Globale", "Raro", m => m.hasSync);
+      add("gl_all", "👑", "Triplo Campione", "Inserisci statistiche in tutti e tre i giochi.", "Globale", "Epico", m => m.bs > 0 && m.chess > 0 && m.gd > 0);
+      return list;
+    }
+    const ACHIEVEMENTS = buildAchievementsCatalog();
+
+    function defaultState() {
+      const today = new Date().toISOString().slice(0, 10);
+      return {
+        font: "Inter",
+        autoSync: false,
+        lastSync: "",
+        profile: { username: "ospite", country: "IT", passHash: "", bsTag: "", chessCom: "", lichess: "", gdUser: "" },
+        bs: { rankedPeak: 0, history: [], brawlers: [], matches: [] },
+        chess: { rapid: 0, blitz: 0, bullet: 0, games: 0, wins: 0, losses: 0, history: [], analyses: [] },
+        gd: { history: [], levels: [] },
+        friends: [],
+        feed: [{ date: today, text: "Benvenuto in GamePulse Tracker v3! Collega Chess.com/Lichess o carica i tuoi dati." }]
+      };
+    }
+
+    let state = loadState();
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY) || localStorage.getItem(BACKUP_KEY);
+        if (!raw) return defaultState();
+        const p = JSON.parse(raw);
+        return Object.assign(defaultState(), p, {
+          profile: Object.assign(defaultState().profile, p.profile || {}),
+          bs: Object.assign(defaultState().bs, p.bs || {}),
+          chess: Object.assign(defaultState().chess, p.chess || {}),
+          gd: Object.assign(defaultState().gd, p.gd || {})
+        });
+      } catch { return defaultState(); }
+    }
+    function saveState() {
+      try {
+        const serialized = JSON.stringify(state);
+        localStorage.setItem(STORAGE_KEY, serialized);
+        localStorage.setItem(BACKUP_KEY, serialized);
+      } catch (e) { console.warn("Storage error", e); }
+    }
+
+    function goSection(sec) {
+      document.querySelectorAll(".nav-btn").forEach(b => b.classList.toggle("active", b.dataset.section === sec));
+      document.querySelectorAll(".section").forEach(s => s.classList.remove("active"));
+      document.getElementById("sec-" + sec).classList.add("active");
+      const map = { overview: "Panoramica", sync: "Tracker Automatico", bs: "Brawl Stars", chess: "Scacchi", gd: "Geometry Dash", achievements: "Obiettivi (108)", stats: "Statistiche Avanzate", leaderboard: "Classifiche", social: "Social & Sfide", card: "Gamer Card PNG" };
+      document.getElementById("pageTitle").textContent = map[sec] || "GamePulse";
+      if (sec === "card") renderGamerCardCanvas();
+      renderCharts();
+    }
+    document.querySelectorAll(".nav-btn").forEach(btn => btn.addEventListener("click", () => goSection(btn.dataset.section)));
+
+    function applyFont(f) {
+      const map = { Inter: "'Inter',system-ui,sans-serif", "Lilita One": "'Lilita One',cursive,sans-serif", Roboto: "'Roboto',system-ui,sans-serif" };
+      document.documentElement.style.setProperty("--font-app", map[f] || map.Inter);
+      document.getElementById("fontSelect").value = f;
+    }
+    function changeFont(f) { state.font = f; saveState(); applyFont(f); }
+    function openSettingsDrawer() { document.getElementById("settingsDrawer").classList.add("open"); }
+    function closeSettingsDrawer() { document.getElementById("settingsDrawer").classList.remove("open"); }
+    function openAccountModal() {
+      document.getElementById("accUsername").value = state.profile.username || "";
+      document.getElementById("accCountry").value = state.profile.country || "IT";
+      document.getElementById("accBsTag").value = state.profile.bsTag || "";
+      document.getElementById("accChessCom").value = state.profile.chessCom || "";
+      document.getElementById("accLichess").value = state.profile.lichess || "";
+      document.getElementById("accGdUser").value = state.profile.gdUser || "";
+      document.getElementById("accountModal").classList.add("open");
+    }
+    function closeAccountModal() { document.getElementById("accountModal").classList.remove("open"); }
+
+    async function sha256(str) {
+      const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(str));
+      return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, "0")).join("");
+    }
+    async function saveAccountProfile(e) {
+      e.preventDefault();
+      const pw = document.getElementById("accPass").value;
+      state.profile = {
+        username: document.getElementById("accUsername").value.trim() || "ospite",
+        country: (document.getElementById("accCountry").value.trim() || "IT").toUpperCase(),
+        passHash: pw ? await sha256(pw) : state.profile.passHash,
+        bsTag: document.getElementById("accBsTag").value.trim().toUpperCase(),
+        chessCom: document.getElementById("accChessCom").value.trim(),
+        lichess: document.getElementById("accLichess").value.trim(),
+        gdUser: document.getElementById("accGdUser").value.trim()
+      };
+      addFeed(`Profilo aggiornato: @${state.profile.username}`);
+      saveState(); closeAccountModal(); renderAll();
+    }
+    function copyPublicProfileLink() {
+      const url = `${location.origin}${location.pathname}#profile=${encodeURIComponent(state.profile.username || "ospite")}`;
+      navigator.clipboard?.writeText(url);
+      alert("Link profilo copiato:\n" + url);
+    }
+
+    // API REALI: Chess.com & Lichess
+    async function syncChessCom() {
+      const user = (document.getElementById("syncChessComUser").value.trim() || state.profile.chessCom || "").toLowerCase();
+      const st = document.getElementById("statusChessCom");
+      if (!user) { st.textContent = "Inserisci uno username Chess.com."; return; }
+      st.textContent = "Connessione a api.chess.com...";
+      try {
+        const res = await fetch(`https://api.chess.com/pub/player/${encodeURIComponent(user)}/stats`);
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const d = await res.json();
+        const rapid = d.chess_rapid?.last?.rating || 0;
+        const blitz = d.chess_blitz?.last?.rating || 0;
+        const bullet = d.chess_bullet?.last?.rating || 0;
+        const rec = (m) => (m?.record ? (m.record.win || 0) + (m.record.loss || 0) + (m.record.draw || 0) : 0);
+        const wins = (d.chess_rapid?.record?.win || 0) + (d.chess_blitz?.record?.win || 0) + (d.chess_bullet?.record?.win || 0);
+        const losses = (d.chess_rapid?.record?.loss || 0) + (d.chess_blitz?.record?.loss || 0) + (d.chess_bullet?.record?.loss || 0);
+        const games = rec(d.chess_rapid) + rec(d.chess_blitz) + rec(d.chess_bullet);
+        const best = Math.max(rapid, blitz, bullet);
+        const today = new Date().toISOString().slice(0, 10);
+        state.profile.chessCom = user;
+        state.chess.rapid = rapid || state.chess.rapid;
+        state.chess.blitz = blitz || state.chess.blitz;
+        state.chess.bullet = bullet || state.chess.bullet;
+        state.chess.games = Math.max(state.chess.games || 0, games);
+        state.chess.wins = Math.max(state.chess.wins || 0, wins);
+        state.chess.losses = Math.max(state.chess.losses || 0, losses);
+        if (best > 0) {
+          state.chess.history.push({ date: today, elo: best, source: "Chess.com" });
+          state.chess.history.sort((a, b) => a.date.localeCompare(b.date));
+        }
+        state.lastSync = new Date().toLocaleString("it-IT");
+        st.textContent = `OK! Rapid: ${rapid} · Blitz: ${blitz} · Bullet: ${bullet} (${games} partite)`;
+        addFeed(`Sincronizzato Chess.com (${user}): Elo max ${best}`);
+        saveState(); renderAll();
+      } catch (err) {
+        st.textContent = `Errore API Chess.com: ${err.message}. Verifica username o connessione.`;
+      }
+    }
+
+    async function syncLichess() {
+      const user = document.getElementById("syncLichessUser").value.trim() || state.profile.lichess || "";
+      const st = document.getElementById("statusLichess");
+      if (!user) { st.textContent = "Inserisci uno username Lichess."; return; }
+      st.textContent = "Connessione a lichess.org/api...";
+      try {
+        const res = await fetch(`https://lichess.org/api/user/${encodeURIComponent(user)}`);
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const d = await res.json();
+        const rapid = d.perfs?.rapid?.rating || 0;
+        const blitz = d.perfs?.blitz?.rating || 0;
+        const bullet = d.perfs?.bullet?.rating || 0;
+        const games = d.count?.all || 0;
+        const wins = d.count?.win || 0;
+        const losses = d.count?.loss || 0;
+        const best = Math.max(rapid, blitz, bullet);
+        const today = new Date().toISOString().slice(0, 10);
+        state.profile.lichess = user;
+        state.chess.rapid = Math.max(state.chess.rapid || 0, rapid);
+        state.chess.blitz = Math.max(state.chess.blitz || 0, blitz);
+        state.chess.bullet = Math.max(state.chess.bullet || 0, bullet);
+        state.chess.games = Math.max(state.chess.games || 0, games);
+        state.chess.wins = Math.max(state.chess.wins || 0, wins);
+        state.chess.losses = Math.max(state.chess.losses || 0, losses);
+        if (best > 0) {
+          state.chess.history.push({ date: today, elo: best, source: "Lichess" });
+          state.chess.history.sort((a, b) => a.date.localeCompare(b.date));
+        }
+        state.lastSync = new Date().toLocaleString("it-IT");
+        st.textContent = `OK! Rapid: ${rapid} · Blitz: ${blitz} · Bullet: ${bullet} (${games} partite)`;
+        addFeed(`Sincronizzato Lichess (${user}): Elo max ${best}`);
+        saveState(); renderAll();
+      } catch (err) {
+        st.textContent = `Errore API Lichess: ${err.message}.`;
+      }
+    }
+
+    async function syncAllApis(manual) {
+      if (state.profile.chessCom) await syncChessCom();
+      if (state.profile.lichess) await syncLichess();
+      if (manual && !state.profile.chessCom && !state.profile.lichess) {
+        goSection("sync");
+      }
+    }
+    function saveManualTags() {
+      state.profile.bsTag = document.getElementById("syncBsTag").value.trim().toUpperCase();
+      state.profile.gdUser = document.getElementById("syncGdUser").value.trim();
+      saveState(); renderAll();
+    }
+    function toggleAutoSync() {
+      state.autoSync = document.getElementById("autoSyncToggle").checked;
+      saveState();
+      if (autoSyncTimer) clearInterval(autoSyncTimer);
+      if (state.autoSync) autoSyncTimer = setInterval(() => syncAllApis(false), 30 * 60 * 1000);
+    }
+
+    // METRICHE & GAMER SCORE BILANCIATO (0-1000)
+    function getMetrics() {
+      const bsLast = state.bs.history[state.bs.history.length - 1] || { trophies: 0, ranked: 0 };
+      const chLast = state.chess.history[state.chess.history.length - 1] || { elo: 0 };
+      const gdLast = state.gd.history[state.gd.history.length - 1] || { stars: 0, demons: 0 };
+      const activeDays = new Set([
+        ...state.bs.history.map(h => h.date),
+        ...state.chess.history.map(h => h.date),
+        ...state.gd.history.map(h => h.date)
+      ]).size;
+      const chessElo = Math.max(chLast.elo || 0, state.chess.rapid || 0, state.chess.blitz || 0, state.chess.bullet || 0);
+      return {
+        bs: bsLast.trophies || 0,
+        bsRanked: Math.max(state.bs.rankedPeak || 0, bsLast.ranked || 0),
+        bsBrawlers: state.bs.brawlers.length,
+        chess: chessElo,
+        chessGames: state.chess.games || 0,
+        chessAnalyses: state.chess.analyses.length,
+        gd: gdLast.stars || 0,
+        gdDemons: gdLast.demons || 0,
+        gdLevels: state.gd.levels.length,
+        activeDays,
+        friends: state.friends.length,
+        hasSync: Boolean(state.lastSync),
+        score: 0
+      };
+    }
+
+    function getPercentileTier(score) {
+      const clamped = Math.max(0, Math.min(1000, Number(score) || 0));
+      // Mappa punteggio 0..1000 su percentile 100%..0.01% (più alto = top % più basso)
+      const topPercent = clamped === 0 ? 100 : Math.max(0.01, Number((100 - (clamped / 1000) * 99.99).toFixed(2)));
+      let label = "Novizio / molto sotto la media";
+      let band = "Top 100% - 80%";
+      if (topPercent <= 5) {
+        label = "Straordinario";
+        band = "Top 5% - 0.01%";
+      } else if (topPercent <= 15) {
+        label = "Eccellente";
+        band = "Top 15% - 5%";
+      } else if (topPercent <= 30) {
+        label = "Molto sopra la media / ottimo";
+        band = "Top 30% - 15%";
+      } else if (topPercent < 50) {
+        label = "Sopra la media / forte";
+        band = "Top 50% - 30%";
+      } else if (topPercent === 50) {
+        label = "Nella media";
+        band = "Top 50%";
+      } else if (topPercent <= 60) {
+        label = "Appena sotto la media";
+        band = "Top 60% - 50%";
+      } else if (topPercent <= 80) {
+        label = "Principiante / sotto la media";
+        band = "Top 80% - 60%";
+      }
+      return { topPercent, label, band };
+    }
+
+    function computeGamerScore() {
+      const m = getMetrics();
+      // Nessun singolo gioco può superare il 40% del contributo Progressione/Risultati
+      const sBs = Math.min(1, m.bs / 100000);
+      const sCh = Math.min(1, m.chess / 2000);
+      const sGd = Math.min(1, m.gd / 5000);
+      const progGames = Math.min(1, (Math.min(0.4, sBs * 0.4) + Math.min(0.4, sCh * 0.4) + Math.min(0.4, sGd * 0.4)));
+      const progression = Math.round(progGames * 250);
+      const results = Math.round(Math.min(1, (sBs + sCh + sGd) / 3 * 1.2) * 250);
+      const consistency = Math.round(Math.min(1, m.activeDays / 30) * 200);
+      const unlocked = ACHIEVEMENTS.filter(a => a.check({ ...m, score: 0 })).length;
+      const achPts = Math.round((unlocked / ACHIEVEMENTS.length) * 150);
+      const playedGames = [m.bs > 0, m.chess > 0, m.gd > 0].filter(Boolean).length;
+      const balance = Math.round((playedGames / 3) * 150);
+      const total = Math.min(1000, progression + results + consistency + achPts + balance);
+      let rank = "Recluta";
+      if (total >= 850) rank = "Leggenda Globale";
+      else if (total >= 650) rank = "Master";
+      else if (total >= 450) rank = "Competitivo";
+      else if (total >= 250) rank = "Intermedio";
+      const level = Math.max(1, Math.floor(total / 20) + 1);
+      const percentile = getPercentileTier(total);
+      return { total, rank, level, percentile, progression, results, consistency, achPts, balance, unlocked, metrics: { ...m, score: total } };
+    }
+
+    function addFeed(text) {
+      state.feed.unshift({ date: new Date().toISOString().slice(0, 10), text });
+      if (state.feed.length > 40) state.feed.pop();
+    }
+
+    // CRUD
+    function addBsSnapshot(e) {
+      e.preventDefault();
+      const date = document.getElementById("bsDate").value, t = Number(document.getElementById("bsTrophiesInput").value), r = Number(document.getElementById("bsRankedInput").value);
+      state.bs.history.push({ date, trophies: t, ranked: r });
+      state.bs.history.sort((a, b) => a.date.localeCompare(b.date));
+      state.bs.rankedPeak = Math.max(state.bs.rankedPeak || 0, r);
+      addFeed(`Brawl Stars: ${t.toLocaleString("it-IT")} trofei (${r} Ranked)`);
+      saveState(); e.target.reset(); renderAll();
+    }
+    function addBrawler(e) {
+      e.preventDefault();
+      state.bs.brawlers.push({ name: document.getElementById("brawlerName").value.trim(), trophies: Number(document.getElementById("brawlerTrophies").value) });
+      saveState(); e.target.reset(); renderAll();
+    }
+    function deleteBrawler(i) { state.bs.brawlers.splice(i, 1); saveState(); renderAll(); }
+    function addBsMatch(e) {
+      e.preventDefault();
+      state.bs.matches.unshift({ brawler: document.getElementById("bsMatchBrawler").value.trim(), mode: document.getElementById("bsMatchMode").value.trim(), result: document.getElementById("bsMatchResult").value, notes: document.getElementById("bsMatchNotes").value.trim() });
+      saveState(); e.target.reset(); renderAll();
+    }
+    function deleteBsMatch(i) { state.bs.matches.splice(i, 1); saveState(); renderAll(); }
+
+    function addChessSnapshot(e) {
+      e.preventDefault();
+      const date = document.getElementById("chessDate").value, elo = Number(document.getElementById("chessEloInput").value);
+      state.chess.history.push({ date, elo, source: "Manuale" });
+      state.chess.history.sort((a, b) => a.date.localeCompare(b.date));
+      addFeed(`Scacchi: nuovo Elo registrato (${elo})`);
+      saveState(); e.target.reset(); renderAll();
+    }
+    function addGdSnapshot(e) {
+      e.preventDefault();
+      const date = document.getElementById("gdDate").value, stars = Number(document.getElementById("gdStarsInput").value), demons = Number(document.getElementById("gdDemonsInput").value);
+      state.gd.history.push({ date, stars, demons });
+      state.gd.history.sort((a, b) => a.date.localeCompare(b.date));
+      addFeed(`Geometry Dash: ${stars.toLocaleString("it-IT")} stelle (${demons} demoni)`);
+      saveState(); e.target.reset(); renderAll();
+    }
+    function addGdLevel(e) {
+      e.preventDefault();
+      state.gd.levels.unshift({ name: document.getElementById("gdLevelName").value.trim(), stars: Number(document.getElementById("gdLevelStars").value), diff: document.getElementById("gdLevelDiff").value });
+      saveState(); e.target.reset(); renderAll();
+    }
+    function deleteGdLevel(i) { state.gd.levels.splice(i, 1); saveState(); renderAll(); }
+
+    // SCACCHIERA
+    const PIECES = { r:"♜", n:"♞", b:"♝", q:"♛", k:"♚", p:"♟", R:"♖", N:"♘", B:"♗", Q:"♕", K:"♔", P:"♙" };
+    const START_BOARD = [
+      ["r","n","b","q","k","b","n","r"],["p","p","p","p","p","p","p","p"],
+      ["","","","","","","",""],["","","","","","","",""],
+      ["","","","","","","",""],["","","","","","","",""],
+      ["P","P","P","P","P","P","P","P"],["R","N","B","Q","K","B","N","R"]
+    ];
+    let board = START_BOARD.map(r => [...r]), selectedSq = null, lastMove = null, boardMoves = [], currentChessImage = "";
+    const PVAL = { p:1, n:3, b:3, r:5, q:9, k:0 };
+    function evalBoard(b) {
+      let s = 0;
+      for (let r=0; r<8; r++) for (let c=0; c<8; c++) { const p = b[r][c]; if (!p) continue; s += (p===p.toUpperCase()?1:-1)*(PVAL[p.toLowerCase()]||0); }
+      return s;
+    }
+    function renderBoard() {
+      const el = document.getElementById("chessBoard"); if (!el) return;
+      el.innerHTML = "";
+      for (let r=0; r<8; r++) for (let c=0; c<8; c++) {
+        const d = document.createElement("div");
+        d.className = "sq " + ((r+c)%2===0 ? "light" : "dark") + (selectedSq && selectedSq.r===r && selectedSq.c===c ? " selected" : "") + (lastMove && ((lastMove.fr===r&&lastMove.fc===c)||(lastMove.tr===r&&lastMove.tc===c)) ? " last-move" : "");
+        d.textContent = board[r][c] ? PIECES[board[r][c]] : "";
+        d.onclick = () => onSq(r, c);
+        el.appendChild(d);
+      }
+      document.getElementById("boardTurnInfo").textContent = `Turno: ${boardMoves.length%2===0?"Bianco":"Nero"} · Mosse: ${boardMoves.length}`;
+      document.getElementById("autoGameEvalBadge").textContent = `Eval: ${evalBoard(board)>=0?"+":""}${evalBoard(board).toFixed(1)}`;
+      document.getElementById("boardMovesList").innerHTML = boardMoves.map((m,i) => `<span class="move-chip">${i+1}. ${m.n} <strong>${m.q}</strong></span>`).join("");
+    }
+    function onSq(r, c) {
+      const p = board[r][c];
+      if (!selectedSq) { if (p && (p===p.toUpperCase()) === (boardMoves.length%2===0)) { selectedSq={r,c}; renderBoard(); } return; }
+      if (selectedSq.r===r && selectedSq.c===c) { selectedSq=null; renderBoard(); return; }
+      const mv = board[selectedSq.r][selectedSq.c], tg = board[r][c];
+      if (tg && (tg===tg.toUpperCase()) === (mv===mv.toUpperCase())) { selectedSq={r,c}; renderBoard(); return; }
+      const prev = evalBoard(board);
+      const nb = board.map(row => [...row]); nb[r][c]=mv; nb[selectedSq.r][selectedSq.c]="";
+      const diff = (evalBoard(nb)-prev)*(mv===mv.toUpperCase()?1:-1);
+      const q = diff <= -3 ? "??" : diff <= -1 ? "?" : diff >= 3 ? "!!" : diff >= 1 ? "!" : "!?";
+      const sq = (rr,cc) => "abcdefgh"[cc]+(8-rr);
+      boardMoves.push({ from:{...selectedSq}, to:{r,c}, mv, tg, n:`${sq(selectedSq.r,selectedSq.c)}${tg?"x":"-"}${sq(r,c)}`, q });
+      board = nb; lastMove = { fr:selectedSq.r, fc:selectedSq.c, tr:r, tc:c }; selectedSq=null; renderBoard();
+    }
+    function undoBoardMove() { const l = boardMoves.pop(); if (!l) return; board[l.from.r][l.from.c]=l.mv; board[l.to.r][l.to.c]=l.tg; lastMove=null; renderBoard(); }
+    function resetBoard() { board=START_BOARD.map(r=>[...r]); selectedSq=null; lastMove=null; boardMoves=[]; renderBoard(); }
+    function handleChessImage(e) {
+      const f = e.target.files?.[0]; if (!f) return;
+      const rd = new FileReader();
+      rd.onload = () => { currentChessImage = String(rd.result); const img = document.getElementById("chessImagePreview"); img.src=currentChessImage; img.style.display="block"; };
+      rd.readAsDataURL(f);
+    }
+    function analyzeChessGame(e) {
+      e.preventDefault();
+      const title = document.getElementById("chessTitle").value.trim();
+      const pgn = document.getElementById("chessPgn").value.trim() || boardMoves.map(m => `${m.n}${m.q}`).join(" ");
+      state.chess.analyses.unshift({ date: new Date().toISOString().slice(0,10), title, eval: evalBoard(board).toFixed(1), moves: pgn || "-" });
+      saveState(); document.getElementById("chessTitle").value=""; document.getElementById("chessPgn").value=""; renderAll();
+    }
+    function exportChessFile() {
+      const b = new Blob([JSON.stringify(state.chess, null, 2)], { type:"application/json" });
+      const a = document.createElement("a"); a.href=URL.createObjectURL(b); a.download="gamepulse_chess.json"; a.click();
+    }
+
+    // SOCIAL & FRIENDS
+    function addFriend(e) {
+      e.preventDefault();
+      state.friends.push({
+        name: document.getElementById("frName").value.trim(),
+        country: (document.getElementById("frCountry").value.trim() || "IT").toUpperCase(),
+        bs: Number(document.getElementById("frBs").value) || 0,
+        chess: Number(document.getElementById("frChess").value) || 0,
+        gd: Number(document.getElementById("frGd").value) || 0
+      });
+      addFeed(`Aggiunto amico: @${document.getElementById("frName").value.trim()}`);
+      saveState(); e.target.reset(); renderAll();
+    }
+    function removeFriend(i) { state.friends.splice(i,1); saveState(); renderAll(); }
+    function selectFriendVs(i) { selectedFriendIdx = i; renderSocial(); }
+    function friendScore(f) { return Math.round((Math.min(1,f.bs/100000)+Math.min(1,f.chess/2000)+Math.min(1,f.gd/5000))/3*1000); }
+
+    // RENDERERS
+    function growthStr(hist, key) {
+      if (!hist || hist.length < 2) return "Crescita: servono ≥ 2 rilevamenti";
+      const a = Number(hist[0][key]||0), b = Number(hist[hist.length-1][key]||0);
+      if (a <= 0) return "Crescita: N/D";
+      const p = ((b-a)/a)*100;
+      return `Crescita: ${p>=0?"+":""}${p.toFixed(1)}%`;
+    }
+
+
+    // === INTEGRAZIONI REALI BRAWL STARS & GEOMETRY DASH ===
+    const BS_VALID_CHARS = /^[0289PYLQGRJCUV]{3,12}$/;
+    function getBackendBaseUrl() {
+      const input = document.getElementById("bsBackendUrl")?.value.trim() || document.getElementById("gdBackendUrl")?.value.trim() || state.backendUrl || "http://localhost:8787";
+      const clean = input.replace(/\/+$/, "");
+      state.backendUrl = clean;
+      return clean;
+    }
+    function normalizeBsTagClient(raw) {
+      if (!raw) return { ok: false, error: "Inserisci un Player Tag Brawl Stars." };
+      const cleaned = raw.trim().toUpperCase().replace(/^#/, "").replace(/O/g, "0");
+      if (!BS_VALID_CHARS.test(cleaned)) {
+        return { ok: false, error: "Player Tag non valido: usa solo 0, 2, 8, 9, P, Y, L, Q, G, R, J, C, U, V (3-12 caratteri)." };
+      }
+      return { ok: true, tag: "#" + cleaned };
+    }
+    function setConnectLoading(prefix, isLoading, text) {
+      const btn = document.getElementById(prefix + "ConnectBtn");
+      const syncBtn = document.getElementById(prefix + "SyncBtn");
+      const st = document.getElementById(prefix + "ConnectStatus");
+      if (btn) btn.disabled = isLoading;
+      if (syncBtn) syncBtn.disabled = isLoading || !state[prefix]?.connected;
+      if (st && text) { st.className = "connect-status warn"; st.textContent = text; }
+    }
+    function syncBsFromTab() {
+      const v = document.getElementById("syncBsTag")?.value || "";
+      const el = document.getElementById("bsTagInput");
+      if (el) el.value = v;
+      connectBrawlStars(false);
+    }
+    function syncGdFromTab() {
+      const v = document.getElementById("syncGdUser")?.value || "";
+      const el = document.getElementById("gdUsernameInput");
+      if (el) el.value = v;
+      connectGeometryDash(false, null);
+    }
+
+
+    // === CORS PROXY PUBBLICO PER TEST DA SMARTPHONE (SENZA BACKEND) ===
+    const CORS_PROXIES = [
+      (url) => `https://corsproxy.io/?${encodeURIComponent(url)}`,
+      (url) => `https://api.allorigins.win/raw?url=${encodeURIComponent(url)}`,
+      (url) => `https://api.codetabs.com/v1/proxy?quest=${encodeURIComponent(url)}`
+    ];
+
+    async function fetchViaCorsProxy(targetUrl, extraHeaders = {}) {
+      let lastErr = null;
+      for (const buildProxyUrl of CORS_PROXIES) {
+        const proxyUrl = buildProxyUrl(targetUrl);
+        try {
+          const controller = new AbortController();
+          const timer = setTimeout(() => controller.abort(), 9000);
+          const res = await fetch(proxyUrl, {
+            headers: { "Accept": "application/json", ...extraHeaders },
+            signal: controller.signal
+          });
+          clearTimeout(timer);
+          if (!res.ok) {
+            lastErr = new Error(`HTTP ${res.status}`);
+            continue;
+          }
+          const text = await res.text();
+          try {
+            return { ok: true, status: res.status, data: JSON.parse(text), raw: text };
+          } catch {
+            return { ok: true, status: res.status, data: null, raw: text };
+          }
+        } catch (err) {
+          lastErr = err;
+        }
+      }
+      throw lastErr || new Error("Tutti i proxy CORS pubblici non hanno risposto.");
+    }
+
+    async function connectBrawlStars(isSyncOnly) {
+      const rawTag = isSyncOnly ? (state.bs?.linkedProfile?.tag || document.getElementById("bsTagInput")?.value) : document.getElementById("bsTagInput")?.value;
+      const norm = normalizeBsTagClient(rawTag);
+      const st = document.getElementById("bsConnectStatus");
+      const tabSt = document.getElementById("statusBsSync");
+      if (!norm.ok) {
+        if (st) { st.className = "connect-status err"; st.textContent = norm.error; }
+        if (tabSt) tabSt.textContent = norm.error;
+        return;
+      }
+      const encodedTag = encodeURIComponent(norm.tag);
+      const backendUrl = (document.getElementById("bsBackendUrl")?.value || "").trim().replace(/\/+$/, "");
+      const token = (state.bsApiToken || "").trim();
+      setConnectLoading("bs", true, `Caricamento profilo Brawl Stars ${norm.tag} via CORS proxy...`);
+      try {
+        let data = null;
+        if (backendUrl && !backendUrl.includes("localhost") && !backendUrl.includes("127.0.0.1")) {
+          const res = await fetch(`${backendUrl}/api/brawl-stars/player/${encodedTag}`);
+          data = await res.json().catch(() => ({}));
+          if (!res.ok) throw new Error(data.error || `Errore API Brawl Stars (HTTP ${res.status}).`);
+        } else if (token) {
+          const officialUrl = `https://api.brawlstars.com/v1/players/${encodedTag}`;
+          const proxied = await fetchViaCorsProxy(officialUrl, { Authorization: `Bearer ${token}` });
+          if (!proxied.data || proxied.data.reason) {
+            throw new Error(proxied.data?.message || proxied.data?.reason || "API Supercell bloccata (serve IP autorizzato o token).");
+          }
+          const raw = proxied.data;
+          data = {
+            tag: raw.tag || norm.tag,
+            name: raw.name || norm.tag,
+            trophies: Number(raw.trophies || 0),
+            highestTrophies: Number(raw.highestTrophies || 0),
+            brawlersCount: Array.isArray(raw.brawlers) ? raw.brawlers.length : 0,
+            ranked: { trophies: Number(raw.trophies || 0) },
+            victories3v3: Number(raw["3vs3Victories"] || 0),
+            soloVictories: Number(raw.soloVictories || 0),
+            duoVictories: Number(raw.duoVictories || 0),
+            brawlers: Array.isArray(raw.brawlers) ? raw.brawlers.map(b => ({ name: b.name, trophies: b.trophies })) : []
+          };
+        } else {
+          // Tentativo pubblico tramite proxy verso endpoint community/mirror se disponibile
+          const mirrorUrl = `https://api.brawlify.com/v1/player/${encodedTag.replace(/^%23/, "")}`;
+          const proxied = await fetchViaCorsProxy(mirrorUrl);
+          if (proxied.data && (proxied.data.tag || proxied.data.name)) {
+            const raw = proxied.data;
+            data = {
+              tag: raw.tag || norm.tag,
+              name: raw.name || norm.tag,
+              trophies: Number(raw.trophies || 0),
+              highestTrophies: Number(raw.highestTrophies || 0),
+              brawlersCount: Array.isArray(raw.brawlers) ? raw.brawlers.length : 0,
+              ranked: { trophies: Number(raw.trophies || 0) },
+              victories3v3: Number(raw["3vs3Victories"] || 0),
+              soloVictories: Number(raw.soloVictories || 0),
+              duoVictories: Number(raw.duoVictories || 0),
+              brawlers: Array.isArray(raw.brawlers) ? raw.brawlers.map(b => ({ name: b.name, trophies: b.trophies })) : []
+            };
+          } else {
+            throw new Error("L'API ufficiale Brawl Stars richiede un token Supercell con IP autorizzato (non accessibile da proxy pubblico senza chiave). Usa il rilevamento manuale o il tuo token.");
+          }
+        }
+        const today = new Date().toISOString().slice(0, 10);
+        const rankedVal = Number(data.ranked?.trophies || data.ranked?.points || state.bs.rankedPeak || 0);
+        state.bs.connected = true;
+        state.bs.linkedProfile = {
+          tag: data.tag,
+          name: data.name,
+          trophies: Number(data.trophies || 0),
+          highestTrophies: Number(data.highestTrophies || 0),
+          brawlersCount: Number(data.brawlersCount || 0),
+          ranked: rankedVal,
+          victories3v3: Number(data.victories3v3 || 0),
+          soloVictories: Number(data.soloVictories || 0),
+          duoVictories: Number(data.duoVictories || 0),
+          lastSync: new Date().toLocaleString("it-IT")
+        };
+        state.profile.bsTag = data.tag;
+        bindTrackingKey("bs", data.tag);
+        state.bs.rankedPeak = Math.max(state.bs.rankedPeak || 0, rankedVal);
+        state.bs.history.push({ date: today, trophies: Number(data.trophies || 0), ranked: rankedVal, source: "CORS Proxy" });
+        state.bs.history.sort((a, b) => a.date.localeCompare(b.date));
+        if (Array.isArray(data.brawlers) && data.brawlers.length) {
+          state.bs.brawlers = data.brawlers.slice(0, 120).map(b => ({ name: b.name, trophies: b.trophies }));
+        }
+        state.lastSync = state.bs.linkedProfile.lastSync;
+        addFeed(`Brawl Stars collegato: ${data.name} (${data.tag}) · ${Number(data.trophies).toLocaleString("it-IT")} trofei`);
+        saveState();
+        renderAll();
+        if (st) { st.className = "connect-status ok"; st.textContent = `Profilo confermato: ${data.name} (${data.tag}) sincronizzato via proxy.`; }
+        if (tabSt) tabSt.textContent = `OK: ${data.name} (${data.tag}) · ${Number(data.trophies).toLocaleString("it-IT")} trofei`;
+      } catch (err) {
+        const msg = (err?.name === "AbortError")
+          ? "Timeout proxy CORS: riprova tra qualche secondo."
+          : (err.message || "Failed to fetch durante il collegamento a Brawl Stars.");
+        if (st) { st.className = "connect-status err"; st.textContent = msg; }
+        if (tabSt) tabSt.textContent = "Errore: " + msg;
+      } finally {
+        setConnectLoading("bs", false);
+      }
+    }
+      const rawTag = isSyncOnly ? (state.bs?.linkedProfile?.tag || document.getElementById("bsTagInput")?.value) : document.getElementById("bsTagInput")?.value;
+      const norm = normalizeBsTagClient(rawTag);
+      const st = document.getElementById("bsConnectStatus");
+      const tabSt = document.getElementById("statusBsSync");
+      if (!norm.ok) {
+        if (st) { st.className = "connect-status err"; st.textContent = norm.error; }
+        if (tabSt) tabSt.textContent = norm.error;
+        return;
+      }
+      const baseUrl = getBackendBaseUrl();
+      setConnectLoading("bs", true, `Caricamento profilo Brawl Stars ${norm.tag}...`);
+      try {
+        const res = await fetch(`${baseUrl}/api/brawl-stars/player/${encodeURIComponent(norm.tag)}`);
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          throw new Error(data.error || `Errore API Brawl Stars (HTTP ${res.status}).`);
+        }
+        const today = new Date().toISOString().slice(0, 10);
+        const rankedVal = Number(data.ranked?.trophies || data.ranked?.points || state.bs.rankedPeak || 0);
+        state.bs.connected = true;
+        state.bs.linkedProfile = {
+          tag: data.tag,
+          name: data.name,
+          trophies: Number(data.trophies || 0),
+          highestTrophies: Number(data.highestTrophies || 0),
+          brawlersCount: Number(data.brawlersCount || 0),
+          ranked: rankedVal,
+          victories3v3: Number(data.victories3v3 || 0),
+          soloVictories: Number(data.soloVictories || 0),
+          duoVictories: Number(data.duoVictories || 0),
+          lastSync: new Date().toLocaleString("it-IT")
+        };
+        state.profile.bsTag = data.tag;
+        bindTrackingKey("bs", data.tag);
+        state.bs.rankedPeak = Math.max(state.bs.rankedPeak || 0, rankedVal);
+        state.bs.history.push({ date: today, trophies: Number(data.trophies || 0), ranked: rankedVal, source: "API Supercell" });
+        state.bs.history.sort((a, b) => a.date.localeCompare(b.date));
+        if (Array.isArray(data.brawlers) && data.brawlers.length) {
+          state.bs.brawlers = data.brawlers.slice(0, 120).map(b => ({ name: b.name, trophies: b.trophies }));
+        }
+        state.lastSync = state.bs.linkedProfile.lastSync;
+        addFeed(`Brawl Stars collegato: ${data.name} (${data.tag}) · ${Number(data.trophies).toLocaleString("it-IT")} trofei`);
+        saveState();
+        renderAll();
+        if (st) { st.className = "connect-status ok"; st.textContent = `Profilo confermato: ${data.name} (${data.tag}) sincronizzato.`; }
+        if (tabSt) tabSt.textContent = `OK: ${data.name} (${data.tag}) · ${Number(data.trophies).toLocaleString("it-IT")} trofei`;
+      } catch (err) {
+        const msg = err.message || "Errore di rete durante il collegamento a Brawl Stars.";
+        if (st) { st.className = "connect-status err"; st.textContent = msg; }
+        if (tabSt) tabSt.textContent = "Errore: " + msg;
+      } finally {
+        setConnectLoading("bs", false);
+      }
+    }
+
+    function disconnectBrawlStars() {
+      state.bs.connected = false;
+      state.bs.linkedProfile = null;
+      state.profile.bsTag = "";
+      saveState();
+      renderAll();
+      const st = document.getElementById("bsConnectStatus");
+      if (st) { st.className = "connect-status warn"; st.textContent = "Account Brawl Stars scollegato. Puoi collegarne un altro in qualsiasi momento."; }
+    }
+
+    async function connectGeometryDash(isSyncOnly, forcedAccountId) {
+      const username = isSyncOnly ? (state.gd?.linkedProfile?.username || document.getElementById("gdUsernameInput")?.value) : document.getElementById("gdUsernameInput")?.value;
+      const cleanUser = (username || "").trim();
+      const st = document.getElementById("gdConnectStatus");
+      const tabSt = document.getElementById("statusGdSync");
+      const candBox = document.getElementById("gdCandidatesBox");
+      if (candBox) candBox.innerHTML = "";
+      if (!cleanUser) {
+        if (st) { st.className = "connect-status err"; st.textContent = "Inserisci un username Geometry Dash valido."; }
+        return;
+      }
+      const backendUrl = (document.getElementById("gdBackendUrl")?.value || "").trim().replace(/\/+$/, "");
+      setConnectLoading("gd", true, `Caricamento profilo Geometry Dash "${cleanUser}" via GDBrowser + CORS proxy...`);
+      try {
+        let p = null;
+        if (backendUrl && !backendUrl.includes("localhost") && !backendUrl.includes("127.0.0.1")) {
+          const qs = forcedAccountId ? `?accountId=${encodeURIComponent(forcedAccountId)}` : "";
+          const res = await fetch(`${backendUrl}/api/geometry-dash/user/${encodeURIComponent(cleanUser)}${qs}`);
+          const data = await res.json().catch(() => ({}));
+          if (res.status === 409 && Array.isArray(data.candidates) && data.candidates.length) {
+            if (st) { st.className = "connect-status warn"; st.textContent = data.error || "Risultato ambiguo: seleziona il profilo corretto."; }
+            if (candBox) {
+              candBox.innerHTML = data.candidates.map(c =>
+                `<button type="button" class="btn sm" onclick="selectGdCandidate('${encodeURIComponent(c.username)}','${encodeURIComponent(c.accountId || "")}')">${c.username} · ${Number(c.stars || 0)} ★ · ${Number(c.demons || 0)} Demon</button>`
+              ).join("");
+            }
+            return;
+          }
+          if (!res.ok) throw new Error(data.error || `Errore Geometry Dash (HTTP ${res.status}).`);
+          p = data.profile || {};
+        } else {
+          const queryTarget = forcedAccountId || cleanUser;
+          const gdUrl = `https://gdbrowser.com/api/profile/${encodeURIComponent(queryTarget)}`;
+          const proxied = await fetchViaCorsProxy(gdUrl);
+          const raw = proxied.data;
+          if (!raw || raw === -1 || raw.error) {
+            throw new Error(`Profilo Geometry Dash "${cleanUser}" non trovato su GDBrowser.`);
+          }
+          p = {
+            username: raw.username || cleanUser,
+            accountId: raw.accountID || raw.playerID || forcedAccountId || "",
+            stars: Number(raw.stars || 0),
+            demons: Number(raw.demons || 0),
+            coins: Number(raw.coins || 0),
+            userCoins: Number(raw.userCoins || 0),
+            creatorPoints: Number(raw.cp || 0),
+            diamonds: Number(raw.diamonds || 0),
+            moons: Number(raw.moons || 0)
+          };
+        }
+        const today = new Date().toISOString().slice(0, 10);
+        state.gd.connected = true;
+        state.gd.linkedProfile = {
+          username: p.username || cleanUser,
+          accountId: p.accountId || "",
+          stars: Number(p.stars || 0),
+          demons: Number(p.demons || 0),
+          coins: Number(p.coins || 0),
+          userCoins: Number(p.userCoins || 0),
+          creatorPoints: Number(p.creatorPoints || 0),
+          diamonds: Number(p.diamonds || 0),
+          moons: Number(p.moons || 0),
+          lastSync: new Date().toLocaleString("it-IT")
+        };
+        state.profile.gdUser = p.username || cleanUser;
+        bindTrackingKey("gd", p.username || cleanUser);
+        state.gd.history.push({ date: today, stars: Number(p.stars || 0), demons: Number(p.demons || 0), source: "GDBrowser Proxy" });
+        state.gd.history.sort((a, b) => a.date.localeCompare(b.date));
+        state.lastSync = state.gd.linkedProfile.lastSync;
+        addFeed(`Geometry Dash verificato: ${p.username} · ${Number(p.stars || 0).toLocaleString("it-IT")} ★ · ${Number(p.demons || 0)} Demon`);
+        saveState();
+        renderAll();
+        if (st) { st.className = "connect-status ok"; st.textContent = `Profilo confermato: ${p.username} (ID ${p.accountId || "N/D"}) via proxy.`; }
+        if (tabSt) tabSt.textContent = `OK: ${p.username} · ${Number(p.stars || 0)} ★`;
+      } catch (err) {
+        const msg = (err?.name === "AbortError")
+          ? "Timeout proxy CORS su GDBrowser: riprova tra qualche secondo."
+          : (err.message || "Failed to fetch durante il collegamento a Geometry Dash.");
+        if (st) { st.className = "connect-status err"; st.textContent = msg; }
+        if (tabSt) tabSt.textContent = "Errore: " + msg;
+      } finally {
+        setConnectLoading("gd", false);
+      }
+    }
+
+    function selectGdCandidate(encUser, encAccId) {
+      const u = decodeURIComponent(encUser);
+      const acc = decodeURIComponent(encAccId);
+      const el = document.getElementById("gdUsernameInput");
+      if (el) el.value = u;
+      connectGeometryDash(false, acc || null);
+    }
+
+    function disconnectGeometryDash() {
+      state.gd.connected = false;
+      state.gd.linkedProfile = null;
+      state.profile.gdUser = "";
+      saveState();
+      renderAll();
+      const st = document.getElementById("gdConnectStatus");
+      if (st) { st.className = "connect-status warn"; st.textContent = "Account Geometry Dash scollegato."; }
+    }
+
+    function renderConnectionBoxes() {
+      const baseUrl = state.backendUrl || "http://localhost:8787";
+      const bsUrlEl = document.getElementById("bsBackendUrl");
+      const gdUrlEl = document.getElementById("gdBackendUrl");
+      if (bsUrlEl && !bsUrlEl.value) bsUrlEl.value = baseUrl;
+      if (gdUrlEl && !gdUrlEl.value) gdUrlEl.value = baseUrl;
+
+      // Brawl Stars
+      const bsConn = Boolean(state.bs?.connected && state.bs?.linkedProfile);
+      const bsP = state.bs?.linkedProfile;
+      document.getElementById("bsLinkBadge").textContent = bsConn ? "Collegato" : "Disconnesso";
+      document.getElementById("bsLinkBadge").className = "badge " + (bsConn ? "auto" : "manual");
+      document.getElementById("bsSyncBtn").disabled = !bsConn;
+      document.getElementById("bsDisconnectBtn").style.display = bsConn ? "inline-block" : "none";
+      document.getElementById("bsLastSyncLabel").textContent = bsConn
+        ? `Collegato a ${bsP.name} (${bsP.tag}) · Ultimo aggiornamento: ${bsP.lastSync}`
+        : "Non collegato · Ultimo aggiornamento: mai";
+      const bsPrev = document.getElementById("bsProfilePreview");
+      if (bsConn && bsPrev) {
+        bsPrev.style.display = "grid";
+        bsPrev.innerHTML = [
+          ["Giocatore", bsP.name],
+          ["Trofei", Number(bsP.trophies).toLocaleString("it-IT")],
+          ["Record", Number(bsP.highestTrophies).toLocaleString("it-IT")],
+          ["Brawler", bsP.brawlersCount],
+          ["Ranked", bsP.ranked || "N/D"],
+          ["Vittorie 3v3", Number(bsP.victories3v3).toLocaleString("it-IT")]
+        ].map(([k,v]) => `<div class="preview-stat"><div class="muted">${k}</div><strong>${v}</strong></div>`).join("");
+      } else if (bsPrev) bsPrev.style.display = "none";
+
+      // Geometry Dash
+      const gdConn = Boolean(state.gd?.connected && state.gd?.linkedProfile);
+      const gdP = state.gd?.linkedProfile;
+      document.getElementById("gdLinkBadge").textContent = gdConn ? "Collegato" : "Disconnesso";
+      document.getElementById("gdLinkBadge").className = "badge " + (gdConn ? "auto" : "manual");
+      document.getElementById("gdSyncBtn").disabled = !gdConn;
+      document.getElementById("gdDisconnectBtn").style.display = gdConn ? "inline-block" : "none";
+      document.getElementById("gdLastSyncLabel").textContent = gdConn
+        ? `Collegato a ${gdP.username} · Ultimo aggiornamento: ${gdP.lastSync}`
+        : "Non collegato · Ultimo aggiornamento: mai";
+      const gdPrev = document.getElementById("gdProfilePreview");
+      if (gdConn && gdPrev) {
+        gdPrev.style.display = "grid";
+        gdPrev.innerHTML = [
+          ["Username", gdP.username],
+          ["Stelle", Number(gdP.stars).toLocaleString("it-IT")],
+          ["Demoni", Number(gdP.demons).toLocaleString("it-IT")],
+          ["Monete", Number(gdP.coins).toLocaleString("it-IT")],
+          ["User Coins", Number(gdP.userCoins).toLocaleString("it-IT")],
+          ["Creator Points", Number(gdP.creatorPoints).toLocaleString("it-IT")]
+        ].map(([k,v]) => `<div class="preview-stat"><div class="muted">${k}</div><strong>${v}</strong></div>`).join("");
+      } else if (gdPrev) gdPrev.style.display = "none";
+    }
+
+
+    // === CHIAVI DI TRACKING LOCALI (TAG BS / USERNAME GD -> GAMEPULSE) ===
+    function generateTrackingKey(prefix, subject) {
+      const clean = String(subject || "").trim().toUpperCase().replace(/[^A-Z0-9]/g, "") || "ANON";
+      const rand = Math.random().toString(36).slice(2, 6).toUpperCase();
+      return `GP-${prefix}-${clean.slice(0, 8)}-${rand}`;
+    }
+
+    function ensureTrackingKeys() {
+      if (!state.trackingKeys) state.trackingKeys = { bs: null, gd: null };
+      if (!state.trackingRegistry) state.trackingRegistry = {};
+    }
+
+    function bindTrackingKey(game, rawSubject) {
+      ensureTrackingKeys();
+      const subject = game === "bs"
+        ? normalizeBsTagClient(rawSubject).tag || String(rawSubject || "").trim().toUpperCase()
+        : String(rawSubject || "").trim();
+      if (!subject) return null;
+
+      let record = state.trackingKeys[game];
+      if (!record || record.subject.toLowerCase() !== subject.toLowerCase()) {
+        const key = generateTrackingKey(game === "bs" ? "BS" : "GD", subject);
+        record = {
+          key,
+          game,
+          subject,
+          createdAt: new Date().toISOString(),
+          lastTrackedAt: null
+        };
+        state.trackingKeys[game] = record;
+      }
+      record.lastTrackedAt = new Date().toISOString();
+      state.trackingRegistry[record.key] = {
+        game,
+        subject,
+        profile: game === "bs" ? (state.bs?.linkedProfile || null) : (state.gd?.linkedProfile || null),
+        updatedAt: record.lastTrackedAt
+      };
+      return record;
+    }
+
+    function applyTrackingKeyInput(game) {
+      ensureTrackingKeys();
+      const inputId = game === "bs" ? "bsTrackKeyInput" : "gdTrackKeyInput";
+      const rawKey = (document.getElementById(inputId)?.value || "").trim().toUpperCase();
+      const statusId = game === "bs" ? "bsKeyStatus" : "gdKeyStatus";
+      const st = document.getElementById(statusId);
+      if (!rawKey) {
+        if (st) { st.className = "connect-status err"; st.textContent = "Inserisci una chiave di tracking valida."; }
+        return;
+      }
+      const entry = state.trackingRegistry[rawKey];
+      if (!entry || entry.game !== game) {
+        if (st) { st.className = "connect-status err"; st.textContent = `Chiave "${rawKey}" non trovata nel registro locale GamePulse.`; }
+        return;
+      }
+      state.trackingKeys[game] = {
+        key: rawKey,
+        game,
+        subject: entry.subject,
+        createdAt: entry.updatedAt || new Date().toISOString(),
+        lastTrackedAt: new Date().toISOString()
+      };
+      if (game === "bs") {
+        const el = document.getElementById("bsTagInput");
+        if (el) el.value = entry.subject;
+        state.profile.bsTag = entry.subject;
+        saveState();
+        renderAll();
+        connectBrawlStars(false);
+      } else {
+        const el = document.getElementById("gdUsernameInput");
+        if (el) el.value = entry.subject;
+        state.profile.gdUser = entry.subject;
+        saveState();
+        renderAll();
+        connectGeometryDash(false, null);
+      }
+    }
+
+    function regenerateTrackingKey(game) {
+      ensureTrackingKeys();
+      const subject = game === "bs"
+        ? (state.bs?.linkedProfile?.tag || document.getElementById("bsTagInput")?.value || state.profile.bsTag)
+        : (state.gd?.linkedProfile?.username || document.getElementById("gdUsernameInput")?.value || state.profile.gdUser);
+      if (!subject) {
+        const st = document.getElementById(game === "bs" ? "bsKeyStatus" : "gdKeyStatus");
+        if (st) { st.className = "connect-status warn"; st.textContent = "Collega prima un tag o username per generare la chiave."; }
+        return;
+      }
+      const oldKey = state.trackingKeys[game]?.key;
+      if (oldKey && state.trackingRegistry[oldKey]) delete state.trackingRegistry[oldKey];
+      state.trackingKeys[game] = null;
+      const rec = bindTrackingKey(game, subject);
+      saveState();
+      renderTrackingKeyBoxes();
+      const st = document.getElementById(game === "bs" ? "bsKeyStatus" : "gdKeyStatus");
+      if (st && rec) { st.className = "connect-status ok"; st.textContent = `Nuova chiave attiva: ${rec.key} → ${rec.subject}`; }
+    }
+
+    function renderTrackingKeyBoxes() {
+      ensureTrackingKeys();
+      const bsRec = state.trackingKeys.bs;
+      const gdRec = state.trackingKeys.gd;
+      const bsDisp = document.getElementById("bsTrackKeyDisplay");
+      const gdDisp = document.getElementById("gdTrackKeyDisplay");
+      if (bsDisp) bsDisp.textContent = bsRec ? `${bsRec.key}  (Tag: ${bsRec.subject})` : "Nessuna chiave generata";
+      if (gdDisp) gdDisp.textContent = gdRec ? `${gdRec.key}  (User: ${gdRec.subject})` : "Nessuna chiave generata";
+    }
+
+    function renderAll() {
+      applyFont(state.font || "Inter");
+      document.getElementById("autoSyncToggle").checked = Boolean(state.autoSync);
+      document.getElementById("lastSyncBadge").textContent = "Ultimo sync: " + (state.lastSync || "mai");
+      document.getElementById("syncChessComUser").value = state.profile.chessCom || "";
+      document.getElementById("syncLichessUser").value = state.profile.lichess || "";
+      document.getElementById("syncBsTag").value = state.profile.bsTag || "";
+      document.getElementById("syncGdUser").value = state.profile.gdUser || "";
+
+      const gs = computeGamerScore();
+      const m = gs.metrics;
+      document.getElementById("heroAvatar").textContent = (state.profile.username || "G")[0].toUpperCase();
+      document.getElementById("heroUserLine").innerHTML = `@${state.profile.username || "ospite"} (${state.profile.country || "IT"}) · Livello Globale <strong>${gs.level}</strong>`;
+      document.getElementById("globalGamerScore").textContent = gs.total;
+      document.getElementById("globalGamerRank").textContent = gs.rank;
+      const pBadge = document.getElementById("globalPercentileBadge");
+      if (pBadge) pBadge.textContent = `Top ${gs.percentile.topPercent}% · ${gs.percentile.label}`;
+      document.getElementById("gamerScoreBreakdown").textContent = `Progressione: ${gs.progression} · Risultati: ${gs.results} · Costanza: ${gs.consistency} · Obiettivi: ${gs.achPts} · Bilanciamento: ${gs.balance}`;
+      document.getElementById("profileSummary").textContent = `@${state.profile.username || "ospite"} · BS: ${state.profile.bsTag || "-"} · Chess.com: ${state.profile.chessCom || "-"} · Lichess: ${state.profile.lichess || "-"}`;
+
+      // Overview
+      const chWr = state.chess.games ? Math.round((state.chess.wins / state.chess.games) * 100) + "%" : "--%";
+      document.getElementById("ovBsTrophies").textContent = m.bs.toLocaleString("it-IT");
+      document.getElementById("ovBsRanked").textContent = m.bsRanked.toLocaleString("it-IT");
+      document.getElementById("ovBsGrowth").textContent = growthStr(state.bs.history, "trophies");
+      document.getElementById("ovChessElo").textContent = m.chess.toLocaleString("it-IT");
+      document.getElementById("ovChessWr").textContent = chWr;
+      document.getElementById("ovChessGrowth").textContent = growthStr(state.chess.history, "elo");
+      document.getElementById("ovGdStars").textContent = m.gd.toLocaleString("it-IT");
+      document.getElementById("ovGdDemons").textContent = m.gdDemons;
+      document.getElementById("ovGdGrowth").textContent = growthStr(state.gd.history, "stars");
+
+      // BS
+      const avgB = state.bs.brawlers.length ? Math.round(state.bs.brawlers.reduce((s,b)=>s+Number(b.trophies||0),0)/state.bs.brawlers.length) : 0;
+      const bsWins = state.bs.matches.filter(x=>x.result==="Vittoria").length;
+      document.getElementById("bsTrophiesKpi").textContent = m.bs.toLocaleString("it-IT");
+      document.getElementById("bsGrowthKpi").textContent = growthStr(state.bs.history, "trophies");
+      document.getElementById("bsRankedKpi").textContent = m.bsRanked.toLocaleString("it-IT");
+      document.getElementById("bsWinRate").textContent = (state.bs.matches.length ? Math.round(bsWins/state.bs.matches.length*100) : 0) + "%";
+      document.getElementById("bsAvgKpi").textContent = avgB.toLocaleString("it-IT");
+      document.getElementById("bsBrawlerCount").textContent = state.bs.brawlers.length;
+      document.getElementById("brawlerBody").innerHTML = state.bs.brawlers.map((b,i)=>`<tr><td>${b.name}</td><td>${b.trophies}</td><td><button class="btn sm danger" onclick="deleteBrawler(${i})">X</button></td></tr>`).join("") || `<tr><td colspan="3" class="muted">Nessun brawler.</td></tr>`;
+      document.getElementById("bsMatchesBody").innerHTML = state.bs.matches.map((x,i)=>`<tr><td>${x.brawler} (${x.mode})</td><td>${x.result}</td><td>${x.notes}</td><td><button class="btn sm danger" onclick="deleteBsMatch(${i})">X</button></td></tr>`).join("") || `<tr><td colspan="4" class="muted">Nessuna partita.</td></tr>`;
+
+      // Chess
+      document.getElementById("chessRapidKpi").textContent = (state.chess.rapid || m.chess).toLocaleString("it-IT");
+      document.getElementById("chessBlitzKpi").textContent = (state.chess.blitz || 0).toLocaleString("it-IT");
+      document.getElementById("chessBulletKpi").textContent = (state.chess.bullet || 0).toLocaleString("it-IT");
+      document.getElementById("chessWrKpi").textContent = chWr;
+      document.getElementById("chessGamesCount").textContent = `${state.chess.games || 0} partite`;
+      document.getElementById("chessHistoryBody").innerHTML = state.chess.analyses.map(a=>`<tr><td>${a.date}</td><td>${a.title}</td><td>${a.eval}</td><td>${a.moves}</td></tr>`).join("") || `<tr><td colspan="4" class="muted">Nessuna analisi.</td></tr>`;
+
+      // GD
+      document.getElementById("gdStarsKpi").textContent = m.gd.toLocaleString("it-IT");
+      document.getElementById("gdGrowthKpi").textContent = growthStr(state.gd.history, "stars");
+      document.getElementById("gdDemonsKpi").textContent = m.gdDemons;
+      document.getElementById("gdLevelsCount").textContent = state.gd.levels.length;
+      const nextGd = [100,500,1000,2000,3000,5000,10000].find(x=>x>m.gd) || (Math.ceil((m.gd+1)/5000)*5000);
+      document.getElementById("gdNextTargetKpi").textContent = `${nextGd.toLocaleString("it-IT")} ★`;
+      document.getElementById("gdLevelsBody").innerHTML = state.gd.levels.map((l,i)=>`<tr><td>${l.name}</td><td>${l.diff}</td><td>${l.stars} ★</td><td><button class="btn sm danger" onclick="deleteGdLevel(${i})">X</button></td></tr>`).join("") || `<tr><td colspan="4" class="muted">Nessun livello.</td></tr>`;
+
+      renderAchievements();
+      renderAdvancedStats();
+      renderLeaderboard();
+      renderSocial();
+      renderCharts();
+      renderConnectionBoxes();
+      renderTrackingKeyBoxes();
+      renderBoard();
+    }
+
+    function renderAchievements() {
+      const gs = computeGamerScore();
+      const cat = document.getElementById("achFilterCat").value;
+      const rar = document.getElementById("achFilterRarity").value;
+      const st = document.getElementById("achFilterState").value;
+      const evaluated = ACHIEVEMENTS.map(a => ({ ...a, unlocked: a.check(gs.metrics) }));
+      const totalUnlocked = evaluated.filter(a => a.unlocked).length;
+      document.getElementById("achCounterBadge").textContent = `${totalUnlocked} / ${ACHIEVEMENTS.length} Sbloccati`;
+      document.getElementById("achProgressBar").style.width = `${Math.round(totalUnlocked/ACHIEVEMENTS.length*100)}%`;
+      const filtered = evaluated.filter(a => (cat==="ALL"||a.cat===cat) && (rar==="ALL"||a.rarity===rar) && (st==="ALL"||(st==="UNLOCKED"?a.unlocked:!a.unlocked)));
+      document.getElementById("achievementsGrid").innerHTML = filtered.map(a => `
+        <div class="ach-item ${a.unlocked?"unlocked":""}">
+          <div style="display:flex; justify-content:space-between; align-items:center;">
+            <span class="badge rarity-${a.rarity.toLowerCase()}">${a.rarity}</span>
+            <span class="muted">${a.cat}</span>
+          </div>
+          <div class="ach-title">${a.unlocked ? "✅" : "🔒"} ${a.icon} ${a.title}</div>
+          <div class="muted">${a.desc}</div>
+        </div>
+      `).join("") || `<div class="muted">Nessun obiettivo trovato con questi filtri.</div>`;
+    }
+
+    function advSummary(hist, key, label) {
+      if (!hist || hist.length === 0) return "Nessun dato registrato.";
+      const vals = hist.map(h => Number(h[key]||0));
+      const max = Math.max(...vals), min = Math.min(...vals), cur = vals[vals.length-1];
+      if (hist.length < 2) return `Attuale: <strong>${cur.toLocaleString("it-IT")}</strong> · Record: <strong>${max.toLocaleString("it-IT")}</strong> · Aggiungi ≥ 2 date per medie e previsioni.`;
+      const days = Math.max(1, (new Date(hist[hist.length-1].date) - new Date(hist[0].date))/86400000);
+      const daily = (cur - vals[0]) / days;
+      return `Record: <strong>${max.toLocaleString("it-IT")}</strong> · Min: ${min.toLocaleString("it-IT")}<br>Media giornaliera: <strong>${daily>=0?"+":""}${daily.toFixed(1)}</strong> ${label}/giorno<br>Stima +30gg: <strong>${Math.max(0, Math.round(cur + daily*30)).toLocaleString("it-IT")}</strong>`;
+    }
+    function renderAdvancedStats() {
+      document.getElementById("advStatsBs").innerHTML = advSummary(state.bs.history, "trophies", "trofei");
+      document.getElementById("advStatsChess").innerHTML = advSummary(state.chess.history, "elo", "Elo");
+      document.getElementById("advStatsGd").innerHTML = advSummary(state.gd.history, "stars", "stelle");
+      const rows = [
+        ...state.bs.history.map(h=>({ date:h.date, game:"Brawl Stars", val:h.trophies.toLocaleString("it-IT"), det:`Ranked ${h.ranked}` })),
+        ...state.chess.history.map(h=>({ date:h.date, game:"Scacchi", val:h.elo.toLocaleString("it-IT"), det:h.source||"Manuale" })),
+        ...state.gd.history.map(h=>({ date:h.date, game:"Geometry Dash", val:h.stars.toLocaleString("it-IT"), det:`${h.demons} demoni` }))
+      ].sort((a,b)=>b.date.localeCompare(a.date));
+      document.getElementById("timelineBody").innerHTML = rows.map(r=>`<tr><td>${r.date}</td><td>${r.game}</td><td><strong>${r.val}</strong></td><td>${r.det}</td></tr>`).join("") || `<tr><td colspan="4" class="muted">Cronologia vuota.</td></tr>`;
+    }
+
+    function renderLeaderboard() {
+      const game = document.getElementById("lbGame").value;
+      const scope = document.getElementById("lbScope").value;
+      const country = document.getElementById("lbCountry").value.trim().toUpperCase();
+      const gs = computeGamerScore();
+      let entries = [];
+      if (scope === "all") entries.push({ name: state.profile.username || "ospite", country: state.profile.country || "IT", bs: gs.metrics.bs, chess: gs.metrics.chess, gd: gs.metrics.gd, global: gs.total, me: true });
+      state.friends.forEach(f => entries.push({ name: f.name, country: f.country || "IT", bs: f.bs, chess: f.chess, gd: f.gd, global: friendScore(f), me: false }));
+      if (country) entries = entries.filter(e => e.country.includes(country));
+      entries.sort((a,b) => b[game] - a[game]);
+      document.getElementById("leaderboardBody").innerHTML = entries.map((e,i)=>`<tr><td><strong>#${i+1}</strong></td><td>${e.name}${e.me?" (Tu)":""}</td><td>${e.country}</td><td><strong>${Number(e[game]).toLocaleString("it-IT")}</strong></td><td>${e.me?"Tu":"Amico"}</td></tr>`).join("") || `<tr><td colspan="5" class="muted">Nessun giocatore trovato.</td></tr>`;
+    }
+
+    function renderSocial() {
+      const gs = computeGamerScore();
+      document.getElementById("friendsBody").innerHTML = state.friends.map((f,i)=>`<tr><td><strong>${f.name}</strong> <span class="muted">(${f.country})</span></td><td>${friendScore(f)}</td><td><button class="btn sm" onclick="selectFriendVs(${i})">VS</button> <button class="btn sm danger" onclick="removeFriend(${i})">X</button></td></tr>`).join("") || `<tr><td colspan="3" class="muted">Nessun amico aggiunto.</td></tr>`;
+      const f = state.friends[selectedFriendIdx];
+      if (!f) { document.getElementById("vsContainer").innerHTML = "Aggiungi o seleziona un amico per il confronto testa a testa."; }
+      else {
+        const rows = [["Brawl Stars", gs.metrics.bs, f.bs], ["Scacchi", gs.metrics.chess, f.chess], ["Geometry Dash", gs.metrics.gd, f.gd], ["Gamer Score", gs.total, friendScore(f)]];
+        document.getElementById("vsContainer").innerHTML = `<table><thead><tr><th>Gioco</th><th>Tu</th><th>${f.name}</th><th>Vincitore</th></tr></thead><tbody>${rows.map(([l,a,b])=>`<tr><td>${l}</td><td>${a.toLocaleString("it-IT")}</td><td>${b.toLocaleString("it-IT")}</td><td class="${a>b?"vs-winner":""}">${a>b?"Tu":b>a?f.name:"Pareggio"}</td></tr>`).join("")}</tbody></table>`;
+      }
+      document.getElementById("socialFeed").innerHTML = state.feed.map(it=>`<div class="feed-item"><div>${it.text}</div><span class="muted">${it.date}</span></div>`).join("");
+    }
+
+    function upsertChart(id, labels, data, color) {
+      const c = document.getElementById(id); if (!c || typeof Chart === "undefined") return;
+      if (charts[id]) charts[id].destroy();
+      charts[id] = new Chart(c, {
+        type: "line",
+        data: { labels, datasets: [{ data, borderColor: color, backgroundColor: color+"24", tension: 0.3, fill: true }] },
+        options: { responsive: true, plugins: { legend: { display: false } }, scales: { x: { ticks: { color: "#94a3b8" }, grid: { color: "rgba(255,255,255,0.05)" } }, y: { ticks: { color: "#94a3b8" }, grid: { color: "rgba(255,255,255,0.05)" } } } }
+      });
+    }
+    function renderCharts() {
+      upsertChart("ovChartBs", state.bs.history.map(h=>h.date), state.bs.history.map(h=>h.trophies), "#f59e0b");
+      upsertChart("bsChart", state.bs.history.map(h=>h.date), state.bs.history.map(h=>h.trophies), "#f59e0b");
+      upsertChart("ovChartChess", state.chess.history.map(h=>h.date), state.chess.history.map(h=>h.elo), "#38bdf8");
+      upsertChart("chessChart", state.chess.history.map(h=>h.date), state.chess.history.map(h=>h.elo), "#38bdf8");
+      upsertChart("ovChartGd", state.gd.history.map(h=>h.date), state.gd.history.map(h=>h.stars), "#a855f7");
+      upsertChart("gdChart", state.gd.history.map(h=>h.date), state.gd.history.map(h=>h.stars), "#a855f7");
+    }
+
+    // GAMER CARD PNG (1200x630)
+    function renderGamerCardCanvas() {
+      const cv = document.getElementById("gamerCardCanvas"); if (!cv) return;
+      const ctx = cv.getContext("2d");
+      const gs = computeGamerScore();
+      const grad = ctx.createLinearGradient(0, 0, 1200, 630);
+      grad.addColorStop(0, "#0b1120"); grad.addColorStop(0.55, "#172554"); grad.addColorStop(1, "#3b0764");
+      ctx.fillStyle = grad; ctx.fillRect(0, 0, 1200, 630);
+      ctx.strokeStyle = "rgba(255,255,255,0.16)"; ctx.lineWidth = 4; ctx.strokeRect(24, 24, 1152, 582);
+
+      ctx.fillStyle = "#38bdf8"; ctx.font = "bold 26px Inter, sans-serif";
+      ctx.fillText("GAMEPULSE TRACKER v3 · GAMER CARD", 64, 86);
+      ctx.fillStyle = "#ffffff"; ctx.font = "900 58px Inter, sans-serif";
+      ctx.fillText(`@${state.profile.username || "ospite"}`, 64, 165);
+      ctx.fillStyle = "#cbd5e1"; ctx.font = "600 26px Inter, sans-serif";
+      ctx.fillText(`Livello ${gs.level} · Top ${gs.percentile.topPercent}% (${gs.percentile.label}) · ${state.profile.country || "IT"}`, 64, 212);
+
+      ctx.fillStyle = "#f8fafc"; ctx.font = "900 96px Inter, sans-serif";
+      ctx.fillText(`${gs.total}`, 870, 170);
+      ctx.fillStyle = "#94a3b8"; ctx.font = "700 26px Inter, sans-serif";
+      ctx.fillText("/ 1000 SCORE", 870, 210);
+
+      const boxes = [
+        { title: "BRAWL STARS", val: `${gs.metrics.bs.toLocaleString("it-IT")} trofei`, sub: `Ranked peak: ${gs.metrics.bsRanked}`, col: "#f59e0b", x: 64 },
+        { title: "SCACCHI", val: `${gs.metrics.chess.toLocaleString("it-IT")} Elo`, sub: `Partite: ${state.chess.games || 0}`, col: "#38bdf8", x: 428 },
+        { title: "GEOMETRY DASH", val: `${gs.metrics.gd.toLocaleString("it-IT")} stelle`, sub: `Demoni: ${gs.metrics.gdDemons}`, col: "#a855f7", x: 792 }
+      ];
+      boxes.forEach(b => {
+        ctx.fillStyle = "rgba(15,23,42,0.72)"; ctx.fillRect(b.x, 268, 340, 180);
+        ctx.fillStyle = b.col; ctx.fillRect(b.x, 268, 340, 6);
+        ctx.font = "800 22px Inter, sans-serif"; ctx.fillText(b.title, b.x+24, 316);
+        ctx.fillStyle = "#fff"; ctx.font = "900 40px Inter, sans-serif"; ctx.fillText(b.val, b.x+24, 375);
+        ctx.fillStyle = "#cbd5e1"; ctx.font = "500 22px Inter, sans-serif"; ctx.fillText(b.sub, b.x+24, 418);
+      });
+
+      ctx.fillStyle = "#86efac"; ctx.font = "700 24px Inter, sans-serif";
+      ctx.fillText(`Obiettivi sbloccati: ${gs.unlocked} / ${ACHIEVEMENTS.length}`, 64, 520);
+      ctx.fillStyle = "#94a3b8"; ctx.font = "500 22px Inter, sans-serif";
+      ctx.fillText(`Ultimo aggiornamento: ${new Date().toLocaleDateString("it-IT")}`, 64, 560);
+    }
+    function downloadGamerCardPng() {
+      renderGamerCardCanvas();
+      const cv = document.getElementById("gamerCardCanvas");
+      const a = document.createElement("a");
+      a.download = `gamepulse_card_${state.profile.username || "ospite"}.png`;
+      a.href = cv.toDataURL("image/png");
+      a.click();
+    }
+
+    // BACKUP & DEMO
+    function exportBackupJson() {
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(new Blob([JSON.stringify(state, null, 2)], { type:"application/json" }));
+      a.download = "gamepulse_v3_backup.json"; a.click();
+      document.getElementById("backupStatus").textContent = "Backup esportato!";
+    }
+    function importBackupJson(e) {
+      const f = e.target.files?.[0]; if (!f) return;
+      const rd = new FileReader();
+      rd.onload = () => {
+        try { state = Object.assign(defaultState(), JSON.parse(String(rd.result))); saveState(); renderAll(); document.getElementById("backupStatus").textContent = "Importazione completata!"; }
+        catch { document.getElementById("backupStatus").textContent = "File JSON non valido."; }
+      };
+      rd.readAsText(f);
+    }
+    function loadSampleData() {
+      const today = new Date().toISOString().slice(0,10);
+      state.profile = { ...state.profile, username: "Lorenzo", country: "IT", bsTag: "#LOBEX12", gdUser: "lobexGD" };
+      state.bs = {
+        rankedPeak: 6850,
+        history: [{ date:"2026-09-01", trophies:72000, ranked:5800 }, { date:"2026-10-15", trophies:81500, ranked:6300 }, { date:today, trophies:90800, ranked:6850 }],
+        brawlers: [{ name:"Leon", trophies:1240 }, { name:"Shelly", trophies:1050 }],
+        matches: [{ brawler:"Leon", mode:"Foot Brawl", result:"Vittoria", notes:"Ottima pressione." }]
+      };
+      state.chess = { ...state.chess, rapid:1180, blitz:1040, bullet:920, games:310, wins:168, losses:129, history:[{ date:"2026-09-01", elo:980, source:"Demo" }, { date:today, elo:1180, source:"Demo" }] };
+      state.gd = { history:[{ date:"2026-09-01", stars:1400, demons:14 }, { date:today, stars:2480, demons:26 }], levels:[{ name:"Can't Let Go", stars:10, diff:"Hard" }] };
+      state.friends = [{ name:"Marco", country:"IT", bs:64000, chess:1320, gd:1850 }];
+      addFeed("Caricati dati demo completi.");
+      saveState(); renderAll();
+    }
+    function clearAllData() {
+      const keepFont = state.font; state = defaultState(); state.font = keepFont; saveState(); renderAll();
+    }
+
+    renderAll();
+  </script>
+</body>
+</html>
