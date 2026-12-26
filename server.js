@@ -19,7 +19,21 @@ app.use(express.json({ limit: '20kb' }));
 app.use('/api/', rateLimit({ windowMs: 60_000, limit: 30, standardHeaders: true, legacyHeaders: false }));
 
 const sendError = (res, status, error, code) => res.status(status).json({ ok: false, error, code });
-
+app.get('/', (_req, res) => {
+  res.send(`
+    <html>
+      <head>
+        <title>GamePulse</title>
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+      </head>
+      <body style="font-family:Arial;text-align:center;padding:40px;background:#101522;color:white">
+        <h1>🎮 GamePulse</h1>
+        <p>GamePulse Backend è online!</p>
+        <p>Il servizio è attivo.</p>
+      </body>
+    </html>
+  `);
+});
 app.get('/health', (_req, res) => res.json({
   ok: true,
   service: 'GamePulse Backend',
